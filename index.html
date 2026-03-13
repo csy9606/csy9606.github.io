@@ -209,6 +209,223 @@ h1{text-align:center;padding:18px 0 10px;font-size:22px;color:#00d4ff;letter-spa
 .iap-progress-fill{height:100%;background:linear-gradient(90deg,#00b894,#00d4ff);transition:width .3s;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:13px}
 .iap-status{color:#a0b4cc;font-size:13px;margin-bottom:5px}
 .iap-details{color:#6c757d;font-size:12px;font-family:Consolas,monospace}
+
+/* ========== 移动端响应式适配 ========== */
+@media screen and (max-width: 768px) {
+  /* 标题适配 */
+  h1{font-size:18px;padding:12px 0 8px}
+
+  /* 顶部时钟适配 */
+  #topClock{font-size:11px;padding:2px 6px;top:5px;left:8px}
+
+  /* 配置面板适配 */
+  .config-panel{padding:10px 12px;gap:8px}
+  .config-panel label{font-size:12px}
+  .config-panel select,.config-panel button{font-size:12px;padding:4px 8px}
+
+  /* 状态栏适配 */
+  .status-bar{padding:5px 12px;font-size:12px;flex-wrap:wrap;gap:8px}
+
+  /* 模式切换按钮适配 */
+  .mode-switch-bar{gap:6px}
+  .btn-mode{padding:6px 12px;font-size:12px}
+
+  /* 设备结构示意图面板 - 核心适配 */
+  .device-panel{
+    padding:12px;
+    margin:10px auto;
+    perspective:none;
+    overflow-x:auto;
+    overflow-y:visible;
+  }
+
+  .device-refresh-btn{
+    top:8px;
+    right:8px;
+    padding:5px 10px;
+    font-size:12px;
+  }
+  .device-refresh-btn svg{width:14px;height:14px;margin-right:4px}
+
+  /* 设备容器 - 改为单列垂直布局 */
+  .device-container{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    min-height:auto;
+    width:100%;
+  }
+
+  /* 云服务器 */
+  .device-cloud{
+    padding-bottom:10px;
+    order:1;
+  }
+  .cloud-server{
+    padding:10px 15px;
+    transform:none;
+  }
+  .cloud-server:hover{
+    transform:translateY(-2px);
+  }
+  .cloud-icon{width:50px;height:50px;margin-bottom:6px}
+  .cloud-label{font-size:14px}
+
+  /* 采集仪设备包裹层 - 关键修复 */
+  .device-wrapper{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding:15px;
+    transform:none;
+    order:2;
+    width:100%;
+    box-sizing:border-box;
+    overflow:visible;
+  }
+  .device-wrapper::before{border-radius:12px}
+
+  /* 顶部模块区域 - 改为网格布局 */
+  .device-top{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(80px,1fr));
+    gap:8px;
+    order:1;
+    width:100%;
+  }
+
+  /* 左侧电源模块 */
+  .device-left{
+    order:2;
+    width:100%;
+  }
+
+  /* 中间日期时间显示 */
+  .device-center{
+    order:3;
+    width:100%;
+  }
+  .center-display{
+    padding:12px 20px;
+    transform:none;
+  }
+  .center-display:hover{
+    transform:scale(1.02);
+  }
+  .center-date{font-size:20px;margin-bottom:6px;letter-spacing:1px}
+  .center-time{font-size:32px;letter-spacing:2px}
+
+  /* 右侧DTU模块 */
+  .device-right{
+    order:4;
+    width:100%;
+  }
+
+  /* 底部8路通道 - 改为网格布局 */
+  .device-bottom{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:6px;
+    order:5;
+    width:100%;
+  }
+
+  /* 模块盒子适配 */
+  .module-box{
+    padding:10px 8px;
+    min-width:auto;
+    transform:none;
+  }
+  .module-box:hover{
+    transform:translateY(-2px);
+  }
+  .module-icon{width:36px;height:36px;margin-bottom:6px}
+  .module-label{font-size:14px;margin-bottom:4px}
+  .module-value{font-size:12px}
+
+  /* 通道模块适配 */
+  .ch-module{
+    padding:8px 4px;
+    min-width:auto;
+    gap:4px;
+    transform:none;
+  }
+  .ch-module:hover{
+    transform:translateY(-2px) scale(1.05)!important;
+  }
+  .ch-module.ch-on{
+    transform:none;
+  }
+  .ch-module.ch-on:hover{
+    transform:translateY(-2px) scale(1.05)!important;
+  }
+  .ch-icon{width:28px;height:28px}
+  .ch-label{font-size:13px}
+  .ch-data{font-size:9px!important}
+
+  /* 监控模式其他控件适配 */
+  .icon-category{padding:10px 12px}
+  .icon-category h3{font-size:13px;margin-bottom:8px}
+  .icon-grid{grid-template-columns:1fr;gap:6px}
+  .icon-card{padding:6px 8px;gap:4px;flex-wrap:wrap}
+  .icon-btn{padding:5px 10px;font-size:12px}
+  .icon-input{font-size:11px;padding:3px 5px}
+  .icon-label{font-size:10px}
+  .cmd-result{font-size:10px;padding:5px 6px;margin-left:0;margin-top:4px;max-width:100%;flex:1 1 100%}
+
+  /* 磁盘可视化适配 */
+  .disk-viz-container{gap:20px;padding:8px;flex-wrap:wrap;max-width:100%}
+  .disk-viz-svg{width:100px;height:100px}
+  .disk-viz-label{font-size:10px}
+  .disk-viz-stats{font-size:9px}
+
+  /* 文件管理面板适配 */
+  .fm-panel{padding:12px}
+  .fm-container{grid-template-columns:1fr;height:auto}
+  .fm-list-panel,.fm-view-panel{height:300px}
+
+  /* JSON校验面板适配 */
+  .json-panel{padding:12px}
+  .json-container{grid-template-columns:1fr;height:auto}
+  .json-input-panel,.json-output-panel{height:250px}
+
+  /* 常规/终端模式适配 */
+  .rx-display{height:300px;font-size:12px}
+  .tx-input{height:200px;font-size:12px}
+  .terminal-window{height:400px;font-size:13px}
+}
+
+/* 超小屏幕适配（手机竖屏） */
+@media screen and (max-width: 480px) {
+  h1{font-size:16px;padding:10px 0 6px}
+
+  .device-panel{padding:8px}
+
+  /* 底部8路通道改为2列布局 */
+  .device-bottom{
+    grid-template-columns:repeat(2,1fr);
+    gap:5px;
+  }
+
+  /* 顶部模块改为2列布局 */
+  .device-top{
+    grid-template-columns:repeat(2,1fr);
+    gap:6px;
+  }
+
+  .module-icon{width:32px;height:32px}
+  .module-label{font-size:13px}
+  .module-value{font-size:11px}
+
+  .ch-icon{width:24px;height:24px}
+  .ch-label{font-size:12px}
+
+  .center-date{font-size:16px}
+  .center-time{font-size:28px}
+
+  .cloud-icon{width:40px;height:40px}
+  .cloud-label{font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -859,22 +1076,17 @@ async function connectBluetooth(){
     btServer=await btDevice.gatt.connect();
     console.log('GATT连接成功');
 
-    // 步骤2: 尝试获取服务和特征
-    try{
-      const service=await btServer.getPrimaryService(BT_SERVICE_UUID);
-      btTxCharacteristic=await service.getCharacteristic(BT_TX_UUID);
-      btRxCharacteristic=await service.getCharacteristic(BT_RX_UUID);
+    // 步骤2: 获取服务和特征（必须成功才能标记为已连接）
+    const service=await btServer.getPrimaryService(BT_SERVICE_UUID);
+    btTxCharacteristic=await service.getCharacteristic(BT_TX_UUID);
+    btRxCharacteristic=await service.getCharacteristic(BT_RX_UUID);
 
-      // 启用通知接收数据
-      await btRxCharacteristic.startNotifications();
-      btRxCharacteristic.addEventListener('characteristicvaluechanged',handleBtData);
-      console.log('服务和特征获取成功');
-    }catch(e){
-      console.log('获取服务失败，但GATT已连接:',e.message);
-      showToast('警告: 设备可能不支持采集仪服务','info',3000);
-    }
+    // 启用通知接收数据
+    await btRxCharacteristic.startNotifications();
+    btRxCharacteristic.addEventListener('characteristicvaluechanged',handleBtData);
+    console.log('服务和特征获取成功');
 
-    // 标记为已连接（即使服务获取失败，GATT连接也是成功的）
+    // 只有在成功获取服务和特征后才标记为已连接
     btConnected=true;
     isConnected=true;
     createDec();
@@ -892,7 +1104,7 @@ async function connectBluetooth(){
     // 尝试读取信号强度和电池电量（不影响连接状态）
     setTimeout(()=>updateBtInfo(),500);
   }catch(e){
-    console.error('GATT连接失败:',e);
+    console.error('连接失败:',e);
     showToast('连接失败:'+e.message,'error',3000);
     btConnected=false;
     isConnected=false;
@@ -915,7 +1127,8 @@ async function disconnectBluetooth(){
     }
     if(btServer)btServer.disconnect();
 
-    btDevice=null;
+    // 保留btDevice对象，以便重新连接时无需重新扫描
+    // btDevice=null; // 不清空设备对象
     btServer=null;
     btTxCharacteristic=null;
     btRxCharacteristic=null;
