@@ -1,0 +1,3117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>采集仪运维管理平台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI','Microsoft YaHei',sans-serif;background:#1a1a2e;color:#e0e0e0;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+#topClock{position:fixed;top:8px;left:12px;font-family:Consolas,'Courier New',monospace;font-size:13px;color:#ffd32a;z-index:9999;background:#16213e;border:1px solid #0f3460;border-radius:4px;padding:3px 10px}
+h1{text-align:center;padding:18px 0 10px;font-size:22px;color:#00d4ff;letter-spacing:2px}
+.config-panel{width:95%;max-width:1400px;margin:0 auto 10px;background:#16213e;border:1px solid #0f3460;border-radius:8px;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;box-sizing:border-box}
+.config-panel label{font-size:13px;color:#a0b4cc;white-space:nowrap}
+.config-panel select,.config-panel button{font-size:13px;padding:5px 10px;border-radius:4px;border:1px solid #0f3460;background:#1a1a2e;color:#e0e0e0;outline:none;cursor:pointer}
+.config-panel select:disabled{opacity:.5;cursor:not-allowed}
+.config-group{display:flex;align-items:center;gap:4px}
+.btn-open{background:#00b894;color:#fff;font-weight:bold;border:none}.btn-open:hover{background:#00a383}
+.btn-close{background:#d63031;color:#fff;font-weight:bold;border:none}.btn-close:hover{background:#b71c1c}
+.btn-close:disabled,.btn-open:disabled{opacity:.4;cursor:not-allowed}
+.status-bar{width:95%;max-width:1400px;margin:0 auto 10px;display:flex;justify-content:space-between;align-items:center;padding:6px 20px;background:#16213e;border:1px solid #0f3460;border-radius:6px;font-size:13px;box-sizing:border-box}
+.status-text{color:#ffd32a}.status-text.connected{color:#00b894}
+.stats{color:#a0b4cc}
+.mode-switch-bar{width:95%;max-width:1400px;margin:0 auto 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-sizing:border-box}
+.btn-mode{padding:8px 22px;font-size:14px;font-weight:bold;border:2px solid #6c5ce7;border-radius:6px;background:transparent;color:#6c5ce7;cursor:pointer;transition:all .2s}
+.btn-mode:hover{background:#6c5ce7;color:#fff}.btn-mode.active{background:#6c5ce7;color:#fff}
+.btn-ft{padding:8px 18px;font-size:13px;font-weight:bold;border:2px solid #e17055;border-radius:6px;background:transparent;color:#e17055;cursor:pointer;transition:all .2s}
+.btn-ft:hover{background:#e17055;color:#fff}.btn-ft.active{background:#e17055;color:#fff}
+.btn-ft:disabled{opacity:.4;cursor:not-allowed}
+/* 常规/终端模式 */
+/* 所有模式面板统一样式 */
+.normal-mode,.terminal-mode,.icon-mode,.fm-panel,.json-panel{width:95%;max-width:1400px;margin:10px auto;box-sizing:border-box}
+.icon-mode{display:block}
+.normal-mode,.terminal-mode{display:none}
+.rx-section,.tx-section{background:#16213e;border:1px solid #0f3460;border-radius:8px;padding:10px 16px;margin-bottom:10px}
+.section-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.section-header span{font-size:14px;font-weight:bold;color:#00d4ff}
+.section-header button,.section-header select,.section-header label{font-size:12px;padding:4px 10px;border-radius:4px;border:1px solid #0f3460;background:#1a1a2e;color:#e0e0e0;cursor:pointer}
+.section-header button:hover{background:#0f3460}
+.section-header label{display:flex;align-items:center;gap:4px;border:none;background:none;cursor:pointer}
+.section-header label input[type="checkbox"]{cursor:pointer}
+.rx-display{width:100%;height:400px;background:#0d1117;color:#c9d1d9;font-family:Consolas,'Courier New',monospace;font-size:13px;padding:10px;border:1px solid #30363d;border-radius:4px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;resize:vertical;line-height:1.5}
+.tx-input{width:100%;height:300px;background:#0d1117;color:#c9d1d9;font-family:Consolas,'Courier New',monospace;font-size:13px;padding:10px;border:1px solid #30363d;border-radius:4px;resize:vertical;outline:none;line-height:1.5}
+.terminal-container{background:#16213e;border:1px solid #0f3460;border-radius:8px;padding:10px 16px}
+.terminal-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.terminal-header span{font-size:14px;font-weight:bold;color:#00ff00}
+.terminal-header button{font-size:12px;padding:4px 10px;border-radius:4px;border:1px solid #0f3460;background:#1a1a2e;color:#e0e0e0;cursor:pointer}
+.terminal-header button:hover{background:#0f3460}
+.terminal-window{width:100%;height:600px;background:#000;border:1px solid #333;border-radius:4px;padding:10px;overflow-y:auto;resize:vertical;font-family:Consolas,Monaco,'Courier New',monospace;font-size:14px;color:#00ff00;line-height:1.6;cursor:text}
+.terminal-window .term-line{white-space:pre-wrap;word-break:break-all}
+.terminal-window .term-line.cmd{color:#00ffff}.terminal-window .term-line.resp{color:#00ff00}.terminal-window .term-line.info{color:#ffd700}
+#terminalOutput{display:inline}
+.terminal-window .input-area{background:transparent;border:none;outline:none;color:#00ff00;font-family:Consolas,Monaco,'Courier New',monospace;font-size:14px;caret-color:#00ff00;line-height:1.6;width:60%}
+/* 文件传输样式 */
+.ft-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;font-size:13px}
+.ft-row label{color:#a0b4cc;white-space:nowrap}
+.ft-row select,.ft-row input[type="number"]{font-size:13px;padding:4px 8px;border-radius:4px;border:1px solid #0f3460;background:#1a1a2e;color:#e0e0e0;outline:none;width:80px}
+.ft-row select{width:auto}
+.ft-btn{padding:6px 16px;font-size:13px;font-weight:bold;border:none;border-radius:4px;cursor:pointer;transition:all .2s}
+.ft-btn-send{background:#00b894;color:#fff}.ft-btn-send:hover{background:#00a383}
+.ft-btn-recv{background:#0984e3;color:#fff}.ft-btn-recv:hover{background:#0770c2}
+.ft-btn-cancel{background:#d63031;color:#fff}.ft-btn-cancel:hover{background:#b71c1c}
+.ft-btn:disabled{opacity:.4;cursor:not-allowed}
+.ft-options{padding:8px 12px;background:#0d1117;border:1px solid #30363d;border-radius:4px;margin-bottom:10px;font-size:12px;color:#a0b4cc;display:none}
+.ft-options label{margin-right:12px}
+.ft-info{font-size:13px;color:#a0b4cc;margin-bottom:8px;line-height:1.6}
+.ft-info b{color:#e0e0e0}
+.progress-bar-outer{width:100%;height:22px;background:#0d1117;border-radius:11px;overflow:hidden;margin-bottom:8px}
+.progress-bar-inner{height:100%;background:linear-gradient(90deg,#e17055,#fdcb6e);border-radius:11px;width:0%;transition:width .3s;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;color:#000}
+.ft-log{width:100%;height:120px;background:#0d1117;color:#a0b4cc;font-family:Consolas,monospace;font-size:12px;padding:8px;border:1px solid #30363d;border-radius:4px;overflow-y:auto;white-space:pre-wrap;margin-bottom:8px}
+/* 滚动条 */
+.rx-display::-webkit-scrollbar,.terminal-window::-webkit-scrollbar,.tx-input::-webkit-scrollbar,.ft-log::-webkit-scrollbar{width:8px}
+.rx-display::-webkit-scrollbar-track,.terminal-window::-webkit-scrollbar-track,.tx-input::-webkit-scrollbar-track,.ft-log::-webkit-scrollbar-track{background:#0d1117}
+.rx-display::-webkit-scrollbar-thumb,.terminal-window::-webkit-scrollbar-thumb,.tx-input::-webkit-scrollbar-thumb,.ft-log::-webkit-scrollbar-thumb{background:#30363d;border-radius:4px}
+.terminal-window::-webkit-scrollbar-track{background:#000}
+/* Toast */
+.toast{position:fixed;top:20px;right:20px;padding:10px 20px;border-radius:6px;font-size:13px;color:#fff;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}.toast.success{background:#00b894}.toast.error{background:#d63031}.toast.info{background:#0984e3}
+/* 使用说明 */
+.usage-info{width:95%;max-width:1400px;margin:10px auto;padding:14px 20px;background:#16213e;border:1px solid #0f3460;border-radius:8px;font-size:12px;color:#a0b4cc;line-height:1.8;box-sizing:border-box}
+.usage-info h3{color:#00d4ff;margin-bottom:6px;font-size:14px}
+.usage-info kbd{background:#0d1117;border:1px solid #30363d;border-radius:3px;padding:1px 6px;font-family:Consolas,monospace;font-size:12px;color:#ffd32a}
+/* 监控模式 */
+.icon-category{background:#16213e;border:1px solid #0f3460;border-radius:8px;padding:14px 16px;margin-bottom:10px}
+.icon-category h3{color:#00d4ff;font-size:14px;margin-bottom:10px;border-bottom:1px solid #0f3460;padding-bottom:6px;display:flex;align-items:center;gap:6px}
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}
+.icon-card{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#1a1a2e;border:1px solid #0f3460;border-radius:6px;flex-wrap:wrap;min-height:42px}
+.icon-btn{padding:6px 12px;font-size:13px;font-weight:bold;border:none;border-radius:4px;cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0}
+.icon-btn:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.icon-btn:active{transform:translateY(0)}
+.icon-input{font-size:12px;padding:4px 6px;border:1px solid #0f3460;background:#0d1117;color:#e0e0e0;border-radius:4px;outline:none;min-width:0}
+.icon-input:focus{border-color:#6c5ce7}
+.icon-label{font-size:11px;color:#a0b4cc;white-space:nowrap}
+.btn-sys{background:#e17055;color:#fff}.btn-ch{background:#00b894;color:#fff}
+.btn-ble{background:#74b9ff;color:#1a1a2e}.btn-lora{background:#6c5ce7;color:#fff}.btn-lte{background:#0984e3;color:#fff}
+.btn-file{background:#fdcb6e;color:#1a1a2e}.btn-cfg{background:#a29bfe;color:#fff}
+.btn-test{background:#00cec9;color:#1a1a2e}.btn-fw{background:#636e72;color:#fff}
+.btn-danger{background:#d63031;color:#fff}
+.icon-card-wide{grid-column:1/-1}
+.cmd-result{font-size:11px;color:#00ff00;font-family:Consolas,monospace;margin-left:8px;padding:6px 8px;background:#0d1117;border:1px solid #30363d;border-radius:4px;max-width:400px;overflow:auto;white-space:pre-wrap;word-break:break-all;flex:1;min-height:26px;display:flex;align-items:center}
+/* 磁盘空间SVG可视化 */
+.disk-viz-container{display:flex;justify-content:center;align-items:center;gap:40px;padding:10px;background:#0d1117;border:1px solid #30363d;border-radius:4px;margin-left:8px;flex:1;max-width:450px}
+.disk-viz-item{display:flex;flex-direction:column;align-items:center;gap:6px}
+.disk-viz-label{font-size:11px;color:#a0b4cc;font-family:Consolas,monospace}
+.disk-viz-stats{font-size:10px;color:#e0e0e0;font-family:Consolas,monospace;text-align:center;line-height:1.4}
+.disk-viz-svg{filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3))}
+/* 设备结构示意图面板 */
+.device-panel{width:95%;max-width:1400px;background:linear-gradient(135deg,#0a0e27 0%,#16213e 100%);background-image:radial-gradient(circle at 20% 50%,rgba(0,184,148,0.03) 0%,transparent 50%),radial-gradient(circle at 80% 80%,rgba(108,92,231,0.03) 0%,transparent 50%),repeating-linear-gradient(0deg,rgba(255,255,255,0.03) 0px,transparent 1px,transparent 40px,rgba(255,255,255,0.03) 41px),repeating-linear-gradient(90deg,rgba(255,255,255,0.03) 0px,transparent 1px,transparent 40px,rgba(255,255,255,0.03) 41px);border:3px solid #2c3e50;border-radius:12px;padding:20px;margin:15px auto;box-shadow:0 8px 32px rgba(0,0,0,0.6);position:relative;perspective:1200px}
+.device-refresh-btn{position:absolute;top:15px;right:15px;background:linear-gradient(145deg,#10b981 0%,#059669 100%);border:2px solid #34d399;border-radius:8px;padding:8px 16px;color:#fff;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,0.4),inset 0 1px 0 rgba(255,255,255,0.2);transition:all .3s;z-index:10}
+.device-refresh-btn:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(16,185,129,0.6),inset 0 1px 0 rgba(255,255,255,0.3)}
+.device-refresh-btn:active{transform:translateY(0);box-shadow:0 2px 8px rgba(16,185,129,0.4)}
+.device-refresh-btn svg{width:16px;height:16px;margin-right:6px;vertical-align:middle}
+.device-container{display:grid;grid-template-columns:120px 1fr 120px;grid-template-rows:180px 150px 1fr 120px;gap:15px;min-height:700px}
+.device-cloud{grid-column:1/-1;grid-row:1;display:flex;justify-content:center;align-items:flex-start;position:relative;padding-bottom:20px}
+.device-wrapper{grid-column:1/-1;grid-row:2/5;background:linear-gradient(145deg,#1a1f35 0%,#0f1419 100%);border:3px solid #2d3748;border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.1),inset 0 -2px 8px rgba(0,0,0,0.5);display:grid;grid-template-columns:120px 1fr 120px;grid-template-rows:150px 1fr 120px;gap:15px;transform:rotateX(2deg);transform-style:preserve-3d;position:relative}
+.device-wrapper::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,0.05) 0%,transparent 50%);border-radius:16px;pointer-events:none}
+.cloud-server{background:linear-gradient(145deg,#1e3a8a 0%,#1e40af 50%,#2563eb 100%);border:2px solid #3b82f6;border-radius:12px;padding:15px 22px;text-align:center;box-shadow:0 8px 24px rgba(59,130,246,0.4),0 0 40px rgba(59,130,246,0.2),inset 0 1px 0 rgba(255,255,255,0.2),inset 0 -1px 0 rgba(0,0,0,0.3);backdrop-filter:blur(10px);transform:translateZ(20px);position:relative;cursor:pointer;transition:all .3s}
+.cloud-server:hover{transform:translateZ(30px) translateY(-3px);box-shadow:0 12px 32px rgba(59,130,246,0.6),0 0 50px rgba(59,130,246,0.3),inset 0 1px 0 rgba(255,255,255,0.25),inset 0 -1px 0 rgba(0,0,0,0.3)}
+.cloud-server::after{content:'';position:absolute;top:2px;left:2px;right:2px;height:40%;background:linear-gradient(180deg,rgba(255,255,255,0.15) 0%,transparent 100%);border-radius:10px 10px 50% 50%;pointer-events:none}
+.cloud-icon{width:75px;height:75px;margin-bottom:8px;filter:drop-shadow(0 4px 8px rgba(59,130,246,0.5))}
+.cloud-label{font-size:17px;color:#93c5fd;font-weight:bold;font-family:Consolas,monospace;text-shadow:0 2px 8px rgba(59,130,246,0.8)}
+.cloud-server.connected{animation:breathe 2s ease-in-out infinite}
+@keyframes breathe{0%,100%{border-color:#3b82f6;box-shadow:0 8px 24px rgba(59,130,246,0.4),0 0 40px rgba(59,130,246,0.2),inset 0 1px 0 rgba(255,255,255,0.2),inset 0 -1px 0 rgba(0,0,0,0.3)}50%{border-color:#60a5fa;box-shadow:0 8px 32px rgba(59,130,246,0.8),0 0 60px rgba(59,130,246,0.5),inset 0 1px 0 rgba(255,255,255,0.3),inset 0 -1px 0 rgba(0,0,0,0.3)}}
+.device-top{grid-column:2;grid-row:1;display:flex;justify-content:space-around;align-items:center;gap:12px;transform-style:preserve-3d}
+.device-left{grid-column:1;grid-row:2;display:flex;align-items:center;justify-content:center}
+.device-center{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:center;transform-style:preserve-3d}
+.center-display{background:linear-gradient(145deg,#0a0f1a 0%,#050810 100%);border:4px solid #1a1f2e;border-radius:12px;box-shadow:inset 0 4px 12px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.05),0 8px 24px rgba(0,0,0,0.6);padding:18px 30px;text-align:center;position:relative;transform:translateZ(10px);cursor:pointer;transition:all .3s ease}
+.center-display:hover{transform:translateZ(20px) scale(1.05);box-shadow:inset 0 4px 12px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.08),0 16px 40px rgba(34,211,238,0.4),0 0 60px rgba(34,211,238,0.2);border-color:#22d3ee}
+.center-display::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(135deg,transparent 0%,rgba(34,211,238,0.03) 50%,transparent 100%);border-radius:8px;pointer-events:none}
+.center-display::after{content:'';position:absolute;top:3px;left:3px;right:3px;height:30%;background:linear-gradient(180deg,rgba(255,255,255,0.03) 0%,transparent 100%);border-radius:8px;pointer-events:none}
+.device-right{grid-column:3;grid-row:2;display:flex;align-items:center;justify-content:center}
+.device-bottom{grid-column:2;grid-row:3;display:flex;justify-content:space-around;align-items:center;gap:6px;transform-style:preserve-3d}
+.module-box{background:linear-gradient(145deg,#1e2433 0%,#151a26 100%);border:2px solid #2d3748;border-radius:10px;padding:12px;min-width:90px;text-align:center;transition:all .3s;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.1),inset 0 -1px 2px rgba(0,0,0,0.4);backdrop-filter:blur(10px);transform:translateZ(5px);position:relative}
+.module-box::before{content:'';position:absolute;top:2px;left:2px;right:2px;height:35%;background:linear-gradient(180deg,rgba(255,255,255,0.08) 0%,transparent 100%);border-radius:8px;pointer-events:none}
+.module-box:hover{transform:translateZ(15px) translateY(-3px);box-shadow:0 12px 28px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.15)}
+.module-box.status-normal{border-color:#10b981;box-shadow:0 6px 20px rgba(16,185,129,0.4),0 0 30px rgba(16,185,129,0.2),inset 0 1px 0 rgba(255,255,255,0.1)}
+.module-box.status-normal::after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at 50% 0%,rgba(16,185,129,0.15) 0%,transparent 70%);border-radius:10px;pointer-events:none}
+.module-box.status-disconnected{border-color:#4b5563;opacity:0.7}
+.module-box.status-error{border-color:#ef4444;box-shadow:0 6px 20px rgba(239,68,68,0.4),0 0 30px rgba(239,68,68,0.2),inset 0 1px 0 rgba(255,255,255,0.1)}
+.module-box.status-connecting{border-color:#f59e0b;box-shadow:0 6px 20px rgba(245,158,11,0.4),0 0 30px rgba(245,158,11,0.2),inset 0 1px 0 rgba(255,255,255,0.1);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 6px 20px rgba(245,158,11,0.4),0 0 30px rgba(245,158,11,0.2),inset 0 1px 0 rgba(255,255,255,0.1)}50%{box-shadow:0 6px 20px rgba(245,158,11,0.6),0 0 40px rgba(245,158,11,0.4),inset 0 1px 0 rgba(255,255,255,0.15)}}
+.module-icon{width:48px;height:48px;margin:0 auto 8px;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.5))}
+.module-label{font-size:17px;color:#cbd5e1;font-weight:bold;margin-bottom:6px;font-family:Consolas,monospace;text-shadow:0 1px 3px rgba(0,0,0,0.8)}
+.module-value{font-size:14px;color:#94a3b8;font-family:Consolas,monospace;line-height:1.3;text-shadow:0 1px 2px rgba(0,0,0,0.6)}
+.center-date{font-size:27px;color:#22d3ee;font-weight:bold;margin-bottom:9px;letter-spacing:1.5px;font-family:Consolas,monospace;text-shadow:0 0 20px rgba(34,211,238,0.6),0 2px 4px rgba(0,0,0,0.8)}
+.center-time{font-size:48px;color:#22d3ee;font-weight:bold;font-family:'Courier New',Consolas,monospace;letter-spacing:4px;text-shadow:0 0 30px rgba(34,211,238,0.8),0 0 60px rgba(34,211,238,0.4),0 4px 8px rgba(0,0,0,0.8)}
+.ch-module{background:linear-gradient(145deg,#1e2433 0%,#151a26 100%);border:2px solid #2d3748;border-radius:8px;padding:9px 6px;min-width:75px;text-align:center;transition:all .3s ease;backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;gap:5px;box-shadow:0 4px 12px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.08),inset 0 -1px 2px rgba(0,0,0,0.4);transform:translateZ(3px) scale(1);position:relative;cursor:pointer!important}
+.ch-module:hover{transform:translateZ(12px) scale(1.08)!important;box-shadow:0 12px 28px rgba(96,165,250,0.6),inset 0 1px 0 rgba(255,255,255,0.15)!important;border-color:#60a5fa!important;background:linear-gradient(145deg,#2563eb 0%,#1e40af 100%)!important}
+.ch-module::before{content:'';position:absolute;top:2px;left:2px;right:2px;height:30%;background:linear-gradient(180deg,rgba(255,255,255,0.06) 0%,transparent 100%);border-radius:6px;pointer-events:none}
+.ch-module.ch-on{border-color:#10b981;box-shadow:0 4px 16px rgba(16,185,129,0.5),0 0 24px rgba(16,185,129,0.3),inset 0 1px 0 rgba(255,255,255,0.12);transform:translateZ(8px)}
+.ch-module.ch-on:hover{transform:translateZ(18px) scale(1.08)!important;box-shadow:0 12px 32px rgba(16,185,129,0.8),0 0 40px rgba(16,185,129,0.6),inset 0 1px 0 rgba(255,255,255,0.2)!important;border-color:#34d399!important}
+.ch-module.ch-on::after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at 50% 0%,rgba(16,185,129,0.12) 0%,transparent 60%);border-radius:8px;pointer-events:none}
+.ch-module.ch-on .ch-icon circle{fill:#10b981;filter:drop-shadow(0 0 4px rgba(16,185,129,0.8))}
+.ch-module.ch-on .ch-label{color:#10b981;text-shadow:0 0 8px rgba(16,185,129,0.6)}
+.ch-module.ch-off{border-color:#4b5563;opacity:0.6}
+.ch-module.ch-off:hover{transform:translateZ(12px) scale(1.08)!important;box-shadow:0 12px 28px rgba(96,165,250,0.5),inset 0 1px 0 rgba(255,255,255,0.15)!important;opacity:0.95!important;border-color:#93c5fd!important;background:linear-gradient(145deg,#374151 0%,#1f2937 100%)!important}
+.ch-icon{width:36px;height:36px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5))}
+.ch-label{font-size:15px;color:#cbd5e1;font-family:Consolas,monospace;font-weight:bold;text-shadow:0 1px 2px rgba(0,0,0,0.8)}
+/* 文件管理面板 */
+.fm-panel{width:95%;max-width:1400px;background:#16213e;border:2px solid #fdcb6e;border-radius:8px;padding:20px;margin:10px auto;display:none;box-sizing:border-box}
+.fm-panel h3{color:#fdcb6e;font-size:16px;margin:0 0 15px 0}
+.fm-toolbar{display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap}
+.fm-btn{padding:8px 18px;font-size:13px;font-weight:bold;border:none;border-radius:4px;cursor:pointer;transition:all .2s}
+.fm-btn-primary{background:#fdcb6e;color:#1a1a2e}.fm-btn-primary:hover{background:#f0b922}
+.fm-btn-success{background:#00b894;color:#fff}.fm-btn-success:hover{background:#00a383}
+.fm-btn-danger{background:#d63031;color:#fff}.fm-btn-danger:hover{background:#b71c1c}
+.fm-btn:disabled{opacity:.4;cursor:not-allowed}
+.fm-container{display:grid;grid-template-columns:1fr 1fr;gap:15px;height:450px;width:100%}
+.fm-list-panel,.fm-view-panel{background:#0d1117;border:1px solid #30363d;border-radius:4px;padding:12px;overflow-y:auto;min-height:0}
+.fm-list-panel h4,.fm-view-panel h4{color:#00d4ff;font-size:13px;margin:0 0 10px 0;border-bottom:1px solid #30363d;padding-bottom:6px;text-align:left}
+.fm-file-item{display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:4px;background:#1a1a2e;border:1px solid #0f3460;border-radius:4px;cursor:pointer;transition:all .2s}
+.fm-file-item:hover{background:#2a2a3e;border-color:#6c5ce7}
+.fm-file-item.selected{background:#2a2a3e;border-color:#fdcb6e}
+.fm-file-checkbox{cursor:pointer}
+.fm-file-icon{font-size:16px}
+.fm-file-name{flex:1;font-size:12px;color:#e0e0e0;font-family:Consolas,monospace}
+.fm-file-size{font-size:11px;color:#a0b4cc}
+.fm-file-actions{display:flex;gap:4px}
+.fm-file-btn{padding:2px 8px;font-size:11px;border:none;border-radius:3px;cursor:pointer;background:#0f3460;color:#e0e0e0}
+.fm-file-btn:hover{background:#6c5ce7}
+.fm-content{font-family:Consolas,monospace;font-size:12px;color:#c9d1d9;white-space:pre-wrap;word-break:break-all;line-height:1.5}
+.fm-empty{text-align:left;color:#a0b4cc;padding:20px;font-size:13px}
+.fm-loading{text-align:center;color:#ffd32a;padding:20px;font-size:13px}
+/* JSON校验面板 */
+.json-panel{width:95%;max-width:1400px;background:#16213e;border:2px solid #6c5ce7;border-radius:8px;padding:20px;margin:10px auto;display:none;box-sizing:border-box}
+.json-panel h3{color:#6c5ce7;font-size:16px;margin:0 0 15px 0}
+.json-container{display:grid;grid-template-columns:1fr 1fr;gap:15px;height:550px;width:100%}
+.json-input-panel,.json-output-panel{background:#0d1117;border:1px solid #30363d;border-radius:4px;padding:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.json-input-panel h4,.json-output-panel h4{color:#00d4ff;font-size:13px;margin:0 0 10px 0;border-bottom:1px solid #30363d;padding-bottom:6px}
+.json-textarea{flex:1;width:100%;background:#1a1a2e;color:#e0e0e0;border:1px solid #30363d;border-radius:4px;padding:10px;font-family:Consolas,monospace;font-size:12px;resize:none;line-height:1.5;box-sizing:border-box;min-height:0}
+.json-textarea:focus{outline:none;border-color:#6c5ce7}
+.json-output{flex:1;overflow-y:auto;font-family:Consolas,monospace;font-size:12px;color:#c9d1d9;white-space:pre-wrap;word-break:break-all;line-height:1.5;min-height:0}
+.json-toolbar{display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap}
+.json-btn{padding:8px 18px;font-size:13px;font-weight:bold;border:none;border-radius:4px;cursor:pointer;transition:all .2s}
+.json-btn-primary{background:#6c5ce7;color:#fff}.json-btn-primary:hover{background:#5b4bc7}
+.json-btn-success{background:#00b894;color:#fff}.json-btn-success:hover{background:#00a383}
+.json-btn-warning{background:#fdcb6e;color:#1a1a2e}.json-btn-warning:hover{background:#f0b922}
+.json-valid{color:#00b894;font-weight:bold}
+.json-invalid{color:#d63031;font-weight:bold}
+.json-stats{margin-top:10px;padding:12px;background:#1a1a2e;border:1px solid #30363d;border-radius:4px;font-size:12px;color:#a0b4cc}
+.json-stats-item{margin-bottom:6px;line-height:1.4}
+/* IAP更新进度浮窗 */
+.iap-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);display:none;justify-content:center;align-items:center;z-index:10000}
+.iap-modal{background:#16213e;border:2px solid #d63031;border-radius:8px;padding:30px;width:500px;max-width:90%}
+.iap-modal h3{color:#d63031;font-size:18px;margin-bottom:15px;text-align:center}
+.iap-warning{background:#fff3cd;border:1px solid #ffc107;color:#856404;padding:12px;border-radius:4px;margin-bottom:20px;font-size:13px;line-height:1.6}
+.iap-warning strong{display:block;margin-bottom:5px;font-size:14px}
+.iap-progress-container{background:#0d1117;border:1px solid #30363d;border-radius:4px;padding:15px;margin-bottom:15px}
+.iap-progress-bar{width:100%;height:30px;background:#1a1a2e;border:1px solid #30363d;border-radius:4px;overflow:hidden;margin-bottom:10px}
+.iap-progress-fill{height:100%;background:linear-gradient(90deg,#00b894,#00d4ff);transition:width .3s;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:13px}
+.iap-status{color:#a0b4cc;font-size:13px;margin-bottom:5px}
+.iap-details{color:#6c757d;font-size:12px;font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+<div id="topClock"></div>
+<h1>⚡ 采集仪运维管理平台 (Web Serial & Bluetooth)</h1>
+
+<!-- 通信方式选择 -->
+<div class="config-panel" style="padding:10px 20px">
+  <div class="config-group" style="gap:15px">
+    <label style="font-weight:bold;color:#00d4ff">通信方式:</label>
+    <label style="cursor:pointer"><input type="radio" name="commType" value="serial" checked onchange="switchCommType('serial')"> 串口通信</label>
+    <label style="cursor:pointer"><input type="radio" name="commType" value="bluetooth" onchange="switchCommType('bluetooth')"> 蓝牙通信</label>
+  </div>
+</div>
+
+<!-- 串口配置 -->
+<div class="config-panel" id="serialConfig">
+  <div class="config-group"><label>端口:</label>
+    <select id="portSelect" disabled><option>请先扫描端口</option></select>
+    <button id="btnScan" onclick="scanPorts()">扫描端口</button></div>
+  <div class="config-group"><label>波特率:</label>
+    <select id="baudRate"><option value="4800">4800</option><option value="9600">9600</option><option value="19200">19200</option><option value="38400">38400</option><option value="115200" selected>115200</option></select></div>
+  <div class="config-group"><label>数据位:</label>
+    <select id="dataBits"><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8" selected>8</option></select></div>
+  <div class="config-group"><label>停止位:</label>
+    <select id="stopBits"><option value="1" selected>1</option><option value="2">2</option></select></div>
+  <div class="config-group"><label>校验位:</label>
+    <select id="parity"><option value="none" selected>None</option><option value="odd">Odd</option><option value="even">Even</option></select></div>
+  <div class="config-group"><label>接收内容编码:</label>
+    <select id="encoding" onchange="onEncodingChange()"><option value="gb2312" selected>GB2312(GBK)</option><option value="utf-8">UTF-8</option></select></div>
+  <div class="config-group">
+    <button id="btnOpen" class="btn-open" onclick="openPort()">打开串口</button>
+    <button id="btnClose" class="btn-close" onclick="closePort()" disabled>关闭串口</button></div>
+</div>
+
+<!-- 蓝牙配置 -->
+<div class="config-panel" id="bluetoothConfig" style="display:none">
+  <div class="config-group"><label>蓝牙设备:</label>
+    <select id="btDeviceSelect" disabled><option>请先扫描设备</option></select>
+    <button id="btnBtScan" onclick="scanBluetooth()">扫描设备</button></div>
+  <div class="config-group"><label>信号强度:</label>
+    <span id="btRssi" style="color:#ffd32a;font-family:Consolas,monospace">-- dBm</span></div>
+  <div class="config-group"><label>电池电量:</label>
+    <span id="btBattery" style="color:#00b894;font-family:Consolas,monospace">--%</span></div>
+  <div class="config-group"><label>接收内容编码:</label>
+    <select id="btEncoding" onchange="onEncodingChange()"><option value="gb2312" selected>GB2312(GBK)</option><option value="utf-8">UTF-8</option></select></div>
+  <div class="config-group">
+    <button id="btnBtConnect" class="btn-open" onclick="connectBluetooth()" disabled>连接蓝牙</button>
+    <button id="btnBtDisconnect" class="btn-close" onclick="disconnectBluetooth()" disabled>断开蓝牙</button></div>
+</div>
+
+<!-- 状态栏 -->
+<div class="status-bar">
+  <span id="statusText" class="status-text">未连接</span>
+  <span class="stats">接收:<span id="rxCount">0</span>字节 | 发送:<span id="txCount">0</span>字节
+    <button onclick="resetStats()" style="font-size:11px;padding:2px 8px;border:1px solid #0f3460;background:#1a1a2e;color:#a0b4cc;border-radius:3px;cursor:pointer">清零</button></span>
+</div>
+
+<!-- 模式切换 -->
+<div class="mode-switch-bar">
+  <button id="btnModeIcon" class="btn-mode active" onclick="switchMode('icon')">📊 监控模式</button>
+  <button id="btnModeFM" class="btn-mode" onclick="switchMode('filemanager')">📂 文件管理</button>
+  <button id="btnModeJSON" class="btn-mode" onclick="switchMode('json')">📋 JSON校验</button>
+  <button id="btnModeNormal" class="btn-mode" onclick="switchMode('normal')">📋 常规模式</button>
+  <button id="btnModeTerminal" class="btn-mode" onclick="switchMode('terminal')">🖥️ 终端模式</button>
+</div>
+
+<!-- ========== 文件管理模式 ========== -->
+<div class="fm-panel" id="fmPanel" style="display:none">
+  <h3>📂 文件系统管理 & 文件传输</h3>
+
+  <!-- 文件传输区域 -->
+  <div style="background:#0d1117;border:1px solid #30363d;border-radius:4px;padding:15px;margin-bottom:15px">
+    <h4 style="color:#00d4ff;font-size:14px;margin-bottom:10px">📦 文件传输</h4>
+    <div class="ft-row">
+      <label>协议:</label>
+      <select id="ftProtocol" onchange="onProtocolChange()">
+        <option value="ascii">ASCII文件</option>
+        <option value="binary">二进制文件</option>
+        <option value="xmodem">XModem</option>
+        <option value="xmodem1k">XModem-1K</option>
+        <option value="ymodem">YModem</option>
+        <option value="ymodem1k">YModem-1K</option>
+      </select>
+      <button class="ft-btn ft-btn-send" id="ftBtnSend" onclick="ftSendStart()">📤 发送文件</button>
+      <button class="ft-btn ft-btn-recv" id="ftBtnRecv" onclick="ftRecvStart()">📥 接收文件</button>
+      <button class="ft-btn ft-btn-cancel" id="ftBtnCancel" onclick="ftCancel()" style="display:none">取消传输</button>
+      <input type="file" id="ftFileInput" style="display:none" onchange="ftFileSelected(event)">
+    </div>
+    <!-- ASCII选项 -->
+    <div class="ft-options" id="ftOptAscii">
+      <label>行延迟: <input type="number" id="ftLineDelay" value="50" min="0" max="5000" style="width:60px"> ms</label>
+      <label>行结尾: <select id="ftLineEnd" style="width:70px"><option value="rn" selected>\r\n</option><option value="n">\n</option><option value="r">\r</option></select></label>
+    </div>
+    <!-- Binary选项 -->
+    <div class="ft-options" id="ftOptBinary">
+      <label>分包大小: <input type="number" id="ftChunkSize" value="1024" min="1" max="65536" style="width:70px"> 字节</label>
+      <label>包间延迟: <input type="number" id="ftChunkDelay" value="10" min="0" max="5000" style="width:60px"> ms</label>
+    </div>
+    <!-- XModem/YModem提示 -->
+    <div class="ft-options" id="ftOptXY" style="color:#ffd32a">
+      自动识别 CRC-16 / CheckSum 校验模式（由接收方决定）
+    </div>
+    <div class="ft-info" id="ftInfo" style="display:none">
+      文件: <b id="ftFileName">-</b> | 大小: <b id="ftFileSize">-</b> | 状态: <b id="ftStatus">就绪</b>
+    </div>
+    <div class="progress-bar-outer" id="ftProgressOuter" style="display:none">
+      <div class="progress-bar-inner" id="ftProgress">0%</div>
+    </div>
+    <div class="ft-log" id="ftLog" style="display:none"></div>
+  </div>
+
+  <!-- 文件系统管理区域 -->
+  <div class="fm-toolbar">
+    <button class="fm-btn fm-btn-primary" onclick="fmRefreshFiles()">🔄 刷新文件列表</button>
+    <button class="fm-btn fm-btn-success" onclick="fmExportSelected()" id="fmBtnExport" disabled>📥 导出选中文件</button>
+    <button class="fm-btn fm-btn-success" onclick="fmExportAll()">📦 导出全部文件</button>
+    <button class="fm-btn fm-btn-danger" onclick="fmDeleteSelected()" id="fmBtnDelete" disabled>🗑️ 删除选中</button>
+    <label style="color:#a0b4cc;font-size:12px;margin-left:auto">
+      <input type="checkbox" id="fmSelectAll" onchange="fmToggleSelectAll()"> 全选
+    </label>
+  </div>
+  <div class="fm-container">
+    <div class="fm-list-panel">
+      <h4>📋 文件列表 (磁盘0 & 磁盘1)</h4>
+      <div id="fmFileList" class="fm-empty">点击"刷新文件列表"加载文件</div>
+    </div>
+    <div class="fm-view-panel">
+      <h4>📄 文件内容预览</h4>
+      <div id="fmFileView" class="fm-empty">选择文件查看内容</div>
+    </div>
+  </div>
+
+  <!-- 磁盘管理操作 -->
+  <div class="icon-category" style="margin-top:15px"><h3>📂 磁盘管理</h3><div class="icon-grid">
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-file" onclick="sendCmd('df')">📊 磁盘空间</button><span class="cmd-result" id="result_df"><div class="disk-viz-container">
+      <div class="disk-viz-item">
+        <svg class="disk-viz-svg" width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+          <circle cx="60" cy="60" r="50" fill="#636e72" opacity="0.5"/>
+          <circle cx="60" cy="60" r="35" fill="#0d1117"/>
+          <text x="60" y="55" text-anchor="middle" font-size="20" fill="#636e72" font-family="Consolas,monospace">--</text>
+          <text x="60" y="70" text-anchor="middle" font-size="10" fill="#a0b4cc" font-family="Consolas,monospace">未获取</text>
+        </svg>
+        <div class="disk-viz-label">磁盘 0</div>
+        <div class="disk-viz-stats">点击按钮获取数据</div>
+      </div>
+      <div class="disk-viz-item">
+        <svg class="disk-viz-svg" width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+          <circle cx="60" cy="60" r="50" fill="#636e72" opacity="0.5"/>
+          <circle cx="60" cy="60" r="35" fill="#0d1117"/>
+          <text x="60" y="55" text-anchor="middle" font-size="20" fill="#636e72" font-family="Consolas,monospace">--</text>
+          <text x="60" y="70" text-anchor="middle" font-size="10" fill="#a0b4cc" font-family="Consolas,monospace">未获取</text>
+        </svg>
+        <div class="disk-viz-label">磁盘 1</div>
+        <div class="disk-viz-stats">点击按钮获取数据</div>
+      </div>
+    </div></span></div>
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-file" onclick="sendCmd('remount')">🔄 重新挂载</button><span class="cmd-result" id="result_remount"></span></div>
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-danger" onclick="sendFormatCmd()">💾 格式化</button><select class="icon-input" id="icFmtDisk"><option value="0">磁盘0</option><option value="1">磁盘1</option></select><span class="cmd-result" id="result_format"></span></div>
+  </div></div>
+</div>
+
+<!-- ========== JSON校验模式 ========== -->
+<div class="json-panel" id="jsonPanel" style="display:none">
+  <h3>📋 JSON解析校验</h3>
+  <div class="json-toolbar">
+    <button class="json-btn json-btn-primary" onclick="jsonValidate()">✅ 校验JSON</button>
+    <button class="json-btn json-btn-success" onclick="jsonFormat()">📐 格式化</button>
+    <button class="json-btn json-btn-warning" onclick="jsonMinify()">📦 压缩</button>
+    <button class="json-btn json-btn-primary" onclick="jsonClear()">🗑️ 清空</button>
+  </div>
+  <div class="json-container">
+    <div class="json-input-panel">
+      <h4 style="display:flex;justify-content:space-between;align-items:center">
+        <span>📝 JSON输入</span>
+        <button class="json-btn json-btn-primary" onclick="jsonGetFromDevice()" style="padding:4px 12px;font-size:12px">📥 获取设备json</button>
+      </h4>
+      <textarea class="json-textarea" id="jsonInput" placeholder="在此粘贴或输入JSON数据..."></textarea>
+    </div>
+    <div class="json-output-panel">
+      <h4 style="display:flex;justify-content:space-between;align-items:center">
+        <span>📊 校验结果</span>
+        <button class="json-btn json-btn-success" id="jsonSendBtn" onclick="jsonSendToDevice()" style="display:none;padding:4px 12px;font-size:12px">📤 下发至设备</button>
+      </h4>
+      <div id="jsonOutput" class="json-output">等待输入JSON数据...</div>
+      <div id="jsonStats" class="json-stats" style="display:none">
+        <div class="json-stats-item"><strong>状态:</strong> <span id="jsonStatus"></span></div>
+        <div class="json-stats-item"><strong>类型:</strong> <span id="jsonType"></span></div>
+        <div class="json-stats-item"><strong>大小:</strong> <span id="jsonSize"></span></div>
+        <div class="json-stats-item"><strong>键数量:</strong> <span id="jsonKeys"></span></div>
+        <div class="json-stats-item"><strong>深度:</strong> <span id="jsonDepth"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 监控模式 -->
+<div class="icon-mode" id="iconMode">
+  <!-- 设备结构示意图面板 -->
+  <div class="device-panel">
+    <button class="device-refresh-btn" onclick="refreshDevicePanel()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+      </svg>
+      刷新
+    </button>
+    <div class="device-container">
+      <!-- 云服务器 -->
+      <div class="device-cloud">
+        <div class="cloud-server">
+          <svg class="cloud-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M52 38H48C48 32.48 43.52 28 38 28C37.12 28 36.28 28.16 35.48 28.4C34.2 23.92 30.32 20.64 25.6 20.16C22.08 16.96 17.36 15.2 12.32 15.2C5.52 15.2 0 20.72 0 27.52C0 30.88 1.28 33.92 3.44 36.16C1.44 37.92 0.16 40.56 0.16 43.52C0.16 48.88 4.48 53.2 9.84 53.2H52C57.52 53.2 62 48.72 62 43.2C62 37.68 57.52 33.2 52 33.2V38Z" fill="#0984e3" opacity="0.8"/>
+            <circle cx="32" cy="40" r="3" fill="#00d4ff"/>
+            <circle cx="42" cy="40" r="3" fill="#00d4ff"/>
+            <circle cx="22" cy="40" r="3" fill="#00d4ff"/>
+          </svg>
+          <div class="cloud-label">云服务器</div>
+        </div>
+      </div>
+      <!-- 采集仪设备包裹层 -->
+      <div class="device-wrapper">
+      <!-- 顶部模块：FLASH0、FLASH1、BLE、LoRa、LTE -->
+      <div class="device-top">
+        <div class="module-box status-disconnected" id="module_flash0">
+          <svg class="module-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="8" width="40" height="48" rx="4" fill="#636e72" opacity="0.3"/>
+            <rect x="16" y="12" width="32" height="6" fill="#a0b4cc"/>
+            <rect x="16" y="22" width="32" height="6" fill="#a0b4cc"/>
+            <rect x="16" y="32" width="32" height="6" fill="#a0b4cc"/>
+            <rect x="16" y="42" width="32" height="6" fill="#a0b4cc"/>
+          </svg>
+          <div class="module-label">FLASH0</div>
+          <div class="module-value">--</div>
+        </div>
+        <div class="module-box status-disconnected" id="module_flash1">
+          <svg class="module-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="8" width="40" height="48" rx="4" fill="#636e72" opacity="0.3"/>
+            <rect x="16" y="12" width="32" height="6" fill="#a0b4cc"/>
+            <rect x="16" y="22" width="32" height="6" fill="#a0b4cc"/>
+            <rect x="16" y="32" width="32" height="6" fill="#a0b4cc"/>
+            <rect x="16" y="42" width="32" height="6" fill="#a0b4cc"/>
+          </svg>
+          <div class="module-label">FLASH1</div>
+          <div class="module-value">--</div>
+        </div>
+        <div class="module-box status-disconnected" id="module_ble">
+          <svg class="module-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 8L48 24L36 36L48 48L32 64L32 36L20 48L16 44L28 32L16 20L20 16L32 28L32 8Z" fill="#74b9ff"/>
+          </svg>
+          <div class="module-label">BLE</div>
+          <div class="module-value">--</div>
+        </div>
+        <div class="module-box status-disconnected" id="module_lora">
+          <svg class="module-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="4" fill="#6c5ce7"/>
+            <circle cx="32" cy="32" r="12" stroke="#6c5ce7" stroke-width="2" fill="none"/>
+            <circle cx="32" cy="32" r="20" stroke="#6c5ce7" stroke-width="2" fill="none" opacity="0.6"/>
+            <circle cx="32" cy="32" r="28" stroke="#6c5ce7" stroke-width="2" fill="none" opacity="0.3"/>
+          </svg>
+          <div class="module-label">LoRa</div>
+          <div class="module-value">--</div>
+        </div>
+        <div class="module-box status-disconnected" id="module_lte">
+          <svg class="module-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="40" width="8" height="16" rx="2" fill="#0984e3"/>
+            <rect x="20" y="32" width="8" height="24" rx="2" fill="#0984e3"/>
+            <rect x="32" y="24" width="8" height="32" rx="2" fill="#0984e3"/>
+            <rect x="44" y="16" width="8" height="40" rx="2" fill="#0984e3"/>
+          </svg>
+          <div class="module-label">LTE</div>
+          <div class="module-value">--</div>
+        </div>
+      </div>
+      <!-- 左侧：电源接口 -->
+      <div class="device-left">
+        <div class="module-box status-disconnected" id="module_power" onclick="handlePowerClick()">
+          <svg class="module-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M36 8L24 32H32L28 56L48 28H40L36 8Z" fill="#e17055"/>
+            <circle cx="32" cy="32" r="28" stroke="#e17055" stroke-width="2" fill="none" opacity="0.3"/>
+          </svg>
+          <div class="module-label">电源</div>
+          <div class="module-value">--</div>
+        </div>
+      </div>
+      <!-- 中间：日期时间显示 -->
+      <div class="device-center">
+        <div class="center-display">
+          <div class="center-date" id="device_date">----------</div>
+          <div class="center-time" id="device_time">--:--:--</div>
+        </div>
+      </div>
+      <!-- 右侧：DTU接口 -->
+      <div class="device-right">
+        <div class="module-box status-disconnected" id="module_dtu" onclick="toggleDtu()" style="cursor:pointer">
+          <svg class="module-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="16" width="40" height="32" rx="4" fill="#636e72" opacity="0.3"/>
+            <rect x="16" y="20" width="12" height="8" rx="2" fill="#fdcb6e"/>
+            <rect x="16" y="32" width="12" height="8" rx="2" fill="#fdcb6e"/>
+            <rect x="36" y="20" width="12" height="8" rx="2" fill="#fdcb6e"/>
+            <rect x="36" y="32" width="12" height="8" rx="2" fill="#fdcb6e"/>
+          </svg>
+          <div class="module-label">DTU</div>
+          <div class="module-value">--</div>
+        </div>
+      </div>
+      <!-- 底部：8路RS485通道 -->
+      <div class="device-bottom">
+        <div class="ch-module ch-off" id="ch1" onclick="toggleChannel(1)">
+          <svg class="ch-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="20" width="48" height="24" rx="3" fill="#636e72" opacity="0.4"/>
+            <circle cx="20" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="32" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="44" cy="32" r="4" fill="#a0b4cc"/>
+          </svg>
+          <div class="ch-label">CH1</div>
+          <div class="ch-data" style="display:none;font-size:10px;color:#10b981;margin-top:3px;line-height:1.2"></div>
+        </div>
+        <div class="ch-module ch-off" id="ch2" onclick="toggleChannel(2)">
+          <svg class="ch-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="20" width="48" height="24" rx="3" fill="#636e72" opacity="0.4"/>
+            <circle cx="20" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="32" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="44" cy="32" r="4" fill="#a0b4cc"/>
+          </svg>
+          <div class="ch-label">CH2</div>
+          <div class="ch-data" style="display:none;font-size:10px;color:#10b981;margin-top:3px;line-height:1.2"></div>
+        </div>
+        <div class="ch-module ch-off" id="ch3" onclick="toggleChannel(3)">
+          <svg class="ch-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="20" width="48" height="24" rx="3" fill="#636e72" opacity="0.4"/>
+            <circle cx="20" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="32" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="44" cy="32" r="4" fill="#a0b4cc"/>
+          </svg>
+          <div class="ch-label">CH3</div>
+          <div class="ch-data" style="display:none;font-size:10px;color:#10b981;margin-top:3px;line-height:1.2"></div>
+        </div>
+        <div class="ch-module ch-off" id="ch4" onclick="toggleChannel(4)">
+          <svg class="ch-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="20" width="48" height="24" rx="3" fill="#636e72" opacity="0.4"/>
+            <circle cx="20" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="32" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="44" cy="32" r="4" fill="#a0b4cc"/>
+          </svg>
+          <div class="ch-label">CH4</div>
+          <div class="ch-data" style="display:none;font-size:10px;color:#10b981;margin-top:3px;line-height:1.2"></div>
+        </div>
+        <div class="ch-module ch-off" id="ch5" onclick="toggleChannel(5)">
+          <svg class="ch-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="20" width="48" height="24" rx="3" fill="#636e72" opacity="0.4"/>
+            <circle cx="20" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="32" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="44" cy="32" r="4" fill="#a0b4cc"/>
+          </svg>
+          <div class="ch-label">CH5</div>
+          <div class="ch-data" style="display:none;font-size:10px;color:#10b981;margin-top:3px;line-height:1.2"></div>
+        </div>
+        <div class="ch-module ch-off" id="ch6" onclick="toggleChannel(6)">
+          <svg class="ch-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="20" width="48" height="24" rx="3" fill="#636e72" opacity="0.4"/>
+            <circle cx="20" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="32" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="44" cy="32" r="4" fill="#a0b4cc"/>
+          </svg>
+          <div class="ch-label">CH6</div>
+          <div class="ch-data" style="display:none;font-size:10px;color:#10b981;margin-top:3px;line-height:1.2"></div>
+        </div>
+        <div class="ch-module ch-off" id="ch7" onclick="toggleChannel(7)">
+          <svg class="ch-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="20" width="48" height="24" rx="3" fill="#636e72" opacity="0.4"/>
+            <circle cx="20" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="32" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="44" cy="32" r="4" fill="#a0b4cc"/>
+          </svg>
+          <div class="ch-label">CH7</div>
+          <div class="ch-data" style="display:none;font-size:10px;color:#10b981;margin-top:3px;line-height:1.2"></div>
+        </div>
+        <div class="ch-module ch-off" id="ch8" onclick="toggleChannel(8)">
+          <svg class="ch-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="20" width="48" height="24" rx="3" fill="#636e72" opacity="0.4"/>
+            <circle cx="20" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="32" cy="32" r="4" fill="#a0b4cc"/>
+            <circle cx="44" cy="32" r="4" fill="#a0b4cc"/>
+          </svg>
+          <div class="ch-label">CH8</div>
+          <div class="ch-data" style="display:none;font-size:10px;color:#10b981;margin-top:3px;line-height:1.2"></div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+  <!-- 系统控制 -->
+  <div class="icon-category"><h3>🔧 系统控制</h3><div class="icon-grid">
+    <div class="icon-card"><button class="icon-btn btn-danger" onclick="if(confirm('确认重启系统?'))sendCmd('reboot')">🔄 重启系统</button><span class="cmd-result" id="result_reboot"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-sys" onclick="if(confirm('确认进入低功耗?'))sendCmd('lowpower')">💤 进入低功耗</button><span class="cmd-result" id="result_lowpower"></span></div>
+    <div style="grid-column:1/-1;height:0"></div>
+    <div class="icon-card"><button class="icon-btn btn-sys" onclick="sendCmd('calendar')">📆 查看日历</button><span class="cmd-result" id="result_calendar"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-sys" onclick="sendDateCmd()">📅 设置日期</button><input type="date" class="icon-input" id="icDate" style="width:140px"><span class="cmd-result" id="result_date"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-sys" onclick="sendTimeCmd()">⏰ 设置时间</button><input type="time" class="icon-input" id="icTime" step="1" style="width:120px"><span class="cmd-result" id="result_time"></span></div>
+  </div></div>
+  <!-- 通道管理 -->
+  <div class="icon-category"><h3>📡 通道管理</h3><div class="icon-grid">
+    <div class="icon-card"><button class="icon-btn btn-ch" onclick="sendCmd('channel_power_on')">🔌 通道上电</button><span class="cmd-result" id="result_channel_power_on"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-ch" onclick="sendCmd('channel_power_off')">⚫ 通道断电</button><span class="cmd-result" id="result_channel_power_off"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-ch" onclick="sendChOpenCmd()">🔓 打开通道</button><span class="icon-label">通道:</span><input type="number" class="icon-input" id="icChOpen" value="1" min="1" style="width:50px"><span class="cmd-result" id="result_channel_open"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-ch" onclick="sendChCloseCmd()">🔒 关闭通道</button><span class="icon-label">通道:</span><input type="number" class="icon-input" id="icChClose" value="1" min="1" style="width:50px"><span class="cmd-result" id="result_channel_close"></span></div>
+  </div></div>
+  <!-- BLE管理 -->
+  <div class="icon-category"><h3>📶 BLE 管理</h3><div class="icon-grid">
+    <div class="icon-card"><button class="icon-btn btn-ble" onclick="sendCmd('ble_env_show')">📋 BLE参数</button><span class="cmd-result" id="result_ble_env_show"></span></div>
+    <div style="grid-column:1/-1;height:0"></div>
+    <div class="icon-card"><button class="icon-btn btn-ble" onclick="sendCmd('ble_query')">🔍 查询设备</button><span class="cmd-result" id="result_ble_query"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-ble" onclick="sendBleBpsCmd()">⚡ 设置波特率</button><span class="icon-label">波特率:</span><select class="icon-input" id="icBleBps" style="width:80px"><option value="0">9600</option><option value="1">19200</option><option value="2">38400</option><option value="3">57600</option><option value="4" selected>115200</option></select><span class="cmd-result" id="result_ble_bps"></span></div>
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-ble" onclick="sendBleSetupCmd()">🔧 配置设备</button><span class="icon-label">角色:</span><select class="icon-input" id="icBleRol" style="width:60px"><option value="0">从机</option><option value="1">主机</option></select><span class="icon-label">连接间隔:</span><input type="number" class="icon-input" id="icBleCit" value="6" min="1" max="256" style="width:50px"><span class="icon-label">广播名称:</span><input type="text" class="icon-input" id="icBleRen" placeholder="BLE_Device" style="width:90px"><span class="icon-label">广播周期:</span><input type="number" class="icon-input" id="icBleAdp" value="1" min="1" max="20" style="width:50px"><span class="icon-label">发射功率:</span><select class="icon-input" id="icBleTpl" style="width:60px"><option value="0">-40dB</option><option value="1">-20dB</option><option value="2">-16dB</option><option value="3">-12dB</option><option value="4">-8dB</option><option value="5">-4dB</option><option value="6" selected>0dB</option><option value="7">+4dB</option><option value="8">+8dB</option></select><span class="icon-label">密码模式:</span><select class="icon-input" id="icBlePwe" style="width:80px"><option value="0" selected>无需密码</option><option value="1">需要密码</option></select><span class="icon-label">配对密码:</span><input type="text" class="icon-input" id="icBlePwd" placeholder="minew123" value="minew123" maxlength="8" style="width:80px"><span class="cmd-result" id="result_ble_setup"></span></div>
+    <div class="icon-card icon-card-wide" style="display:none"><span class="icon-label">发射功率:</span><select class="icon-input" id="icBleTpl" style="width:70px"><option value="0">-40dB</option><option value="1">-20dB</option><option value="2">-16dB</option><option value="3">-12dB</option><option value="4">-8dB</option><option value="5">-4dB</option><option value="6" selected>0dB</option><option value="7">+4dB</option><option value="8">+8dB</option></select><span class="icon-label">密码模式:</span><select class="icon-input" id="icBlePwe" style="width:80px"><option value="0" selected>不需要</option><option value="1">需要</option></select><span class="icon-label">连接密码:</span><input type="text" class="icon-input" id="icBlePwd" placeholder="12345678" maxlength="8" style="width:80px"></div>
+  </div></div>
+  <!-- LORA管理 -->
+  <div class="icon-category"><h3>📻 LORA 管理</h3><div class="icon-grid">
+    <div class="icon-card"><button class="icon-btn btn-lora" onclick="sendCmd('lora_print')">📋 LORA信息</button><span class="cmd-result" id="result_lora_print"></span></div>
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-lora" onclick="sendLoraSetupCmd()">🔧 LORA设置</button><span class="icon-label">模式:</span><select class="icon-input" id="icLoraMode" style="width:70px"><option value="0">ROOT</option><option value="1">NODE</option><option value="2">NODE2</option></select><span class="icon-label">网络ID:</span><input type="text" class="icon-input" id="icLoraNet" placeholder="000000" style="width:70px"><span class="cmd-result" id="result_lora_setup"></span></div>
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-lora" onclick="sendLoraNetCmd()">🌐 LORA组网</button><span class="icon-label">编号:</span><input type="number" class="icon-input" id="icLoraNum" value="1" min="1" style="width:50px"><span class="icon-label">UID:</span><input type="text" class="icon-input" id="icLoraUid" placeholder="AABBCCDDEEFF" style="width:120px"><span class="cmd-result" id="result_lora_networking"></span></div>
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-lora" onclick="sendLoraTestCmd()">📡 LORA测试</button><span class="icon-label">节点:</span><input type="number" class="icon-input" id="icLoraTNum" value="1" min="1" style="width:50px"><span class="icon-label">命令:</span><input type="text" class="icon-input" id="icLoraTCmd" placeholder="sensor_test 0 1" style="width:140px"><span class="cmd-result" id="result_lora_test"></span></div>
+  </div></div>
+  <!-- LTE管理 -->
+  <div class="icon-category"><h3>🌐 LTE 管理</h3><div class="icon-grid">
+    <div class="icon-card"><button class="icon-btn btn-lte" onclick="sendCmd('lte_env_show')">📋 LTE参数</button><span class="cmd-result" id="result_lte_env_show"></span></div>
+    <div style="grid-column:1/-1;height:0"></div>
+    <div class="icon-card"><button class="icon-btn btn-lte" onclick="sendCmd('lte_csq')">📶 信号强度</button><span class="cmd-result" id="result_lte_csq"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-lte" onclick="sendCmd('lte_cgatt')">📊 附着状态</button><span class="cmd-result" id="result_lte_cgatt"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-lte" onclick="sendCmd('lte_socket')">🔌 套接字状态</button><span class="cmd-result" id="result_lte_socket"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-lte" onclick="sendCmd('lte_flowq')">📈 流量统计</button><span class="cmd-result" id="result_lte_flowq"></span></div>
+    <div style="grid-column:1/-1;display:flex;gap:10px">
+      <div class="icon-card" style="flex:1"><button class="icon-btn btn-lte" onclick="sendConnectCmd()">🔗 连接服务器</button><span class="icon-label">Socket:</span><input type="number" class="icon-input" id="icConSock" value="1" min="1" max="4" style="width:45px"><span class="icon-label">地址:</span><input type="text" class="icon-input" id="icConAddr" placeholder="ip:port" style="width:100px"><span class="cmd-result" id="result_connect"></span></div>
+      <div class="icon-card" style="flex:1"><button class="icon-btn btn-danger" onclick="sendDisconnectCmd()">❌ 断开服务器</button><span class="icon-label">Socket:</span><input type="number" class="icon-input" id="icDisSock" value="1" min="1" max="4" style="width:45px"><span class="cmd-result" id="result_disconnect"></span></div>
+    </div>
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-lte" onclick="sendLteTestCmd()">📡 LTE测试</button><span class="icon-label">Socket:</span><input type="number" class="icon-input" id="icLteSock" value="1" min="1" max="4" style="width:45px"><span class="icon-label">内容:</span><input type="text" class="icon-input" id="icLteData" placeholder="test" style="width:120px"><span class="cmd-result" id="result_lte_test"></span></div>
+  </div></div>
+  <!-- DTU控制 -->
+  <div class="icon-category"><h3>📡 DTU 控制</h3><div class="icon-grid">
+    <div class="icon-card"><button class="icon-btn btn-ch" onclick="sendCmd('dtu_power_on')">🔌 DTU上电</button><span class="cmd-result" id="result_dtu_power_on"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-ch" onclick="sendCmd('dtu_power_off')">⚫ DTU断电</button><span class="cmd-result" id="result_dtu_power_off"></span></div>
+  </div></div>
+  <!-- 参数配置 -->
+  <div class="icon-category"><h3>⚙️ 参数配置</h3><div class="icon-grid">
+    <div class="icon-card"><button class="icon-btn btn-cfg" onclick="sendCmd('get_config')">📋 获取参数</button><span class="cmd-result" id="result_get_config"></span></div>
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-cfg" onclick="sendSetConfigCmd()">⚙️ 设置参数</button><span class="icon-label">存储:</span><input type="number" class="icon-input" id="icCfgSave" value="1" style="width:45px"><span class="icon-label">余量MB:</span><input type="number" class="icon-input" id="icCfgFree" value="1" style="width:45px"><span class="icon-label">间隔min:</span><input type="number" class="icon-input" id="icCfgIntv" value="30" style="width:55px"><span class="icon-label">条数:</span><input type="number" class="icon-input" id="icCfgCnt" value="1" style="width:45px"><span class="icon-label">倒计时:</span><input type="number" class="icon-input" id="icCfgCd" value="0" style="width:50px"><span class="cmd-result" id="result_set_config"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-cfg" onclick="sendCmd('user_env_show')">👤 用户环境</button><span class="cmd-result" id="result_user_env_show"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-cfg" onclick="sendCmd('auto_env_show')">🤖 自动环境</button><span class="cmd-result" id="result_auto_env_show"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-cfg" onclick="sendCmd('export_sensor_config')">📤 导出传感器配置</button><span class="cmd-result" id="result_export_sensor_config"></span></div>
+  </div></div>
+  <!-- 测试功能 -->
+  <div class="icon-category"><h3>🧪 测试功能</h3><div class="icon-grid">
+    <div class="icon-card"><button class="icon-btn btn-test" onclick="sendCmd('voltage_test')">⚡ 输入电压</button><span class="cmd-result" id="result_voltage_test"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-test" onclick="sendCmd('current_test')">🔋 输入电流</button><span class="cmd-result" id="result_current_test"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-test" onclick="sendFramTestCmd()">💾 FRAM测试</button><span class="icon-label">数据:</span><input type="text" class="icon-input" id="icFramData" placeholder="可选" style="width:80px"><span class="cmd-result" id="result_fram_test"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-test" onclick="sendLfsTestCmd()">🗂️ LFS测试</button><span class="icon-label">数量:</span><input type="number" class="icon-input" id="icLfsNum" value="0" min="0" style="width:55px"><span class="cmd-result" id="result_lfs_test"></span></div>
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-test" onclick="sendRs485TestCmd()">📡 RS485测试</button><span class="icon-label">通道:</span><input type="number" class="icon-input" id="icRsCh" value="1" min="1" style="width:45px"><span class="icon-label">波特率:</span><input type="number" class="icon-input" id="icRsBaud" value="9600" style="width:65px"><span class="icon-label">数据:</span><input type="text" class="icon-input" id="icRsStr" placeholder="test" style="width:80px"><span class="cmd-result" id="result_rs485_test"></span></div>
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-test" onclick="sendSensorTestCmd()">🔬 传感器测试</button><span class="icon-label">通道:</span><input type="number" class="icon-input" id="icSenTCh" value="0" min="0" style="width:45px"><span class="icon-label">次数:</span><input type="number" class="icon-input" id="icSenTCnt" value="1" min="1" style="width:45px"><span class="cmd-result" id="result_sensor_test" style="flex:1;min-width:300px"></span></div>
+    <div class="icon-card icon-card-wide"><button class="icon-btn btn-test" onclick="sendSensorMeasureCmd()">📏 传感器测量</button><span class="icon-label">通道:</span><input type="number" class="icon-input" id="icSenMCh" value="0" min="0" style="width:45px"><span class="icon-label">次数:</span><input type="number" class="icon-input" id="icSenMCnt" value="1" min="1" style="width:45px"><span class="cmd-result" id="result_sensor_measure" style="flex:1;min-width:300px"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-test" onclick="sendCmd('alarm_handler')">⚡ 触发采集</button><span class="cmd-result" id="result_alarm_handler"></span></div>
+  </div></div>
+  <!-- 固件更新 -->
+  <div class="icon-category"><h3>🔄 固件更新</h3><div class="icon-grid">
+    <div class="icon-card"><button class="icon-btn btn-fw" onclick="sendCmd('current_version')">📋 当前版本</button><span class="cmd-result" id="result_current_version"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-fw" onclick="sendCmd('latest_version')">🔍 最新版本</button><span class="cmd-result" id="result_latest_version"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-danger" onclick="startIAPUpdate()">📦 IAP更新</button><span class="cmd-result" id="result_iap_update"></span></div>
+    <input type="file" id="iapFileInput" style="display:none" accept=".bin,.hex" onchange="handleIAPFileSelected()">
+    <div class="icon-card"><button class="icon-btn btn-fw" onclick="sendCmd('clean_update')">🧹 清除更新标志</button><span class="cmd-result" id="result_clean_update"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-fw" onclick="sendOtaUpdateCmd()">🌐 OTA更新</button><input type="text" class="icon-input" id="icOtaUrl" placeholder="ip:port/path" style="width:180px"><span class="cmd-result" id="result_ota_update"></span></div>
+    <div class="icon-card"><button class="icon-btn btn-fw" onclick="sendAutoUpdateCmd()">⚙️ 自动更新</button><input type="text" class="icon-input" id="icAutoUrl" placeholder="ip:port" style="width:120px"><span class="icon-label">开关:</span><select class="icon-input" id="icAutoFlag"><option value="0">关闭</option><option value="1">开启</option></select><span class="cmd-result" id="result_auto_update"></span></div>
+  </div></div>
+</div>
+
+<!-- 常规收发 -->
+<div class="normal-mode" id="normalMode">
+  <div class="rx-section"><div class="section-header">
+    <span>📥 接收窗口</span>
+    <select id="rxFormat" onchange="refreshRxDisplay()"><option value="ascii" selected>ASCII格式</option><option value="hex">十六进制格式</option></select>
+    <button onclick="clearRx()">清空接收</button>
+    <label><input type="checkbox" id="autoScroll" checked> 自动滚动</label>
+    <label><input type="checkbox" id="showTimestamp" onchange="refreshRxDisplay()"> 时间戳</label>
+    <label style="display:flex;align-items:center;gap:2px">帧间隔:<input type="number" id="rxFrameTimeout" value="100" min="10" max="5000" style="width:50px;font-size:11px;padding:2px 4px;border:1px solid #0f3460;background:#1a1a2e;color:#e0e0e0;border-radius:3px">ms</label>
+  </div><div class="rx-display" id="rxDisplay"></div></div>
+  <div class="tx-section"><div class="section-header">
+    <span>📤 发送窗口</span>
+    <button onclick="sendData()">发送</button><button onclick="clearTx()">清空发送</button>
+    <label>追加: <select id="txLineEnd" style="font-size:12px;padding:2px 6px;border-radius:4px;border:1px solid #0f3460;background:#1a1a2e;color:#e0e0e0;cursor:pointer"><option value="r" selected>\r</option><option value="n">\n</option><option value="rn">\r\n</option><option value="none">无</option></select></label>
+    <label><input type="checkbox" id="clearAfterSend"> 发送后清空</label>
+  </div><textarea class="tx-input" id="txInput" placeholder="在此输入要发送的数据..."></textarea></div>
+</div>
+
+<!-- 终端模式 -->
+<div class="terminal-mode" id="terminalMode">
+  <div class="terminal-container"><div class="terminal-header">
+    <span>🖥️ 终端模式</span>
+    <button onclick="clearTerminal()">清空终端</button>
+    <label style="font-size:12px;color:#a0b4cc;margin-left:8px;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="localEcho"> 本地回显</label>
+    <span style="font-size:12px;color:#a0b4cc;margin-left:auto">Tab 补全 | Ctrl+L 清空 | ↑↓ 历史 | Enter 发送</span>
+  </div>
+  <div class="terminal-window" id="terminalWindow" onclick="focusTerminalInput()">
+    <span id="terminalOutput"></span><input type="text" class="input-area" id="terminalInput" autocomplete="off" spellcheck="false">
+  </div></div>
+</div>
+
+<!-- 使用说明 -->
+<div class="usage-info">
+  <h3>📖 使用说明</h3>
+  <p><b>通信方式：</b>支持串口通信和蓝牙通信两种方式，可在顶部切换。</p>
+  <p><b>串口模式：</b>"扫描端口" → 配置参数 → "打开串口"。</p>
+  <p><b>蓝牙模式：</b>"扫描设备" → 选择设备 → "连接蓝牙"。蓝牙命令格式自动转换为"0,命令"。</p>
+  <p><b>接收内容编码：</b>默认GB2312(GBK)，可随时切换UTF-8。</p>
+  <p><b>终端模式：</b><kbd>Enter</kbd>发送 <kbd>Ctrl+L</kbd>清空 <kbd>↑↓</kbd>历史指令</p>
+  <p><b>文件传输：</b>点击"📁 文件传输"展开面板，选择协议（蓝牙模式暂不支持文件传输）：</p>
+  <p>&nbsp;&nbsp;• <b>ASCII文件：</b>按行发送，可设置行延迟和行结尾符</p>
+  <p>&nbsp;&nbsp;• <b>二进制文件：</b>分包发送，可设置包大小和包间延迟</p>
+  <p>&nbsp;&nbsp;• <b>XModem / XModem-1K：</b>128/1024字节块，自动识别CRC/CheckSum，支持发送和接收</p>
+  <p>&nbsp;&nbsp;• <b>YModem / YModem-1K：</b>含文件名/大小头包，128/1024字节数据块，支持发送和接收</p>
+  <p><b>兼容性：</b>Chrome 89+ / Edge 89+ (支持Web Serial API和Web Bluetooth API)。</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================== 全局 ============================== */
+let port=null,reader=null,isConnected=false,currentMode='normal';
+let rxBuffer=[],rxByteCount=0,txByteCount=0;
+let rxChunks=[]; // [{time:Date, bytes:Uint8Array}] 合并后的帧，用于时间戳显示
+let rxFrameBuf=[];  // 当前帧缓冲区（原始字节）
+let rxFrameTimer=null; // 帧合并定时器
+let rxFrameTime=null;  // 当前帧的时间戳
+let cmdHistory=[],historyIndex=-1,availablePorts=[],streamDecoder=null;
+
+// 蓝牙相关变量
+let btDevice=null,btServer=null,btTxCharacteristic=null,btRxCharacteristic=null;
+let btConnected=false,btScannedDevices=[],commType='serial';
+const BT_SERVICE_UUID='0000fff0-0000-1000-8000-00805f9b34fb';
+const BT_TX_UUID='0000fff2-0000-1000-8000-00805f9b34fb'; // 发送数据到设备 (Write)
+const BT_RX_UUID='0000fff1-0000-1000-8000-00805f9b34fb'; // 从设备接收数据 (Notify)
+
+// 监控模式命令响应解析
+let currentCmd='',cmdResponseBuffer='',cmdParsedResponse='',isCapturingResponse=false;
+
+// 文件管理状态
+let fmFiles=[],fmSelectedFiles=new Set(),fmCurrentView=null;
+
+// 文件传输状态
+let ftActive=false,ftCancelled=false,ftRxQueue=[],ftRxResolve=null;
+const SOH=0x01,STX=0x02,EOT=0x04,ACK=0x06,NAK=0x15,CAN=0x18,C_CHAR=0x43;
+
+/* ============================== 工具 ============================== */
+function showToast(m,t='info',d=2000){const e=document.getElementById('toast');e.textContent=m;e.className='toast '+t+' show';setTimeout(()=>e.className='toast',d)}
+function getEnc(){const enc=commType==='bluetooth'?document.getElementById('btEncoding'):document.getElementById('encoding');return enc?enc.value:'gb2312'}
+function createDec(){streamDecoder=new TextDecoder(getEnc(),{fatal:false})}
+function decStream(b){if(!streamDecoder)createDec();return streamDecoder.decode(new Uint8Array(b),{stream:true})}
+function decAll(b){return new TextDecoder(getEnc(),{fatal:false}).decode(new Uint8Array(b))}
+function onEncodingChange(){createDec();if(currentMode==='normal')refreshRxDisplay();showToast('编码已切换','info',1500)}
+function delay(ms){return new Promise(r=>setTimeout(r,ms))}
+function fmtSize(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(2)+' MB'}
+
+/* ============================== 通信方式切换 ============================== */
+function switchCommType(type){
+  commType=type;
+  const serialCfg=document.getElementById('serialConfig');
+  const btCfg=document.getElementById('bluetoothConfig');
+  if(type==='serial'){
+    serialCfg.style.display='flex';
+    btCfg.style.display='none';
+  }else{
+    serialCfg.style.display='none';
+    btCfg.style.display='flex';
+  }
+}
+
+/* ============================== 串口配置 ============================== */
+async function scanPorts(){
+  if(!('serial' in navigator)){showToast('浏览器不支持Web Serial API','error',4000);return}
+  try{
+    const sp=await navigator.serial.requestPort();
+    availablePorts=await navigator.serial.getPorts();
+    const sel=document.getElementById('portSelect');sel.innerHTML='';
+    availablePorts.forEach((p,i)=>{const inf=p.getInfo();
+      const lb=inf.usbVendorId!==undefined?`端口${i+1}(VID:${inf.usbVendorId.toString(16).toUpperCase()} PID:${inf.usbProductId.toString(16).toUpperCase()})`:`端口${i+1}`;
+      const o=document.createElement('option');o.value=i;o.textContent=lb;if(p===sp)o.selected=true;sel.appendChild(o)});
+    sel.disabled=false;showToast('扫描完成','success');
+  }catch(e){e.name==='NotFoundError'?showToast('未选择端口','info'):showToast('扫描失败:'+e.message,'error',3000)}
+}
+async function openPort(){
+  if(isConnected)return;if(!availablePorts.length){showToast('请先扫描端口','error');return}
+  port=availablePorts[parseInt(document.getElementById('portSelect').value)];
+  const br=parseInt(document.getElementById('baudRate').value),db=parseInt(document.getElementById('dataBits').value);
+  const sb=parseFloat(document.getElementById('stopBits').value),pa=document.getElementById('parity').value;
+  try{await port.open({baudRate:br,dataBits:db,stopBits:sb,parity:pa});isConnected=true;createDec();
+    const inf=port.getInfo();const pl=inf.usbVendorId!==undefined?'VID:'+inf.usbVendorId.toString(16).toUpperCase():'串口设备';
+    const st=document.getElementById('statusText');st.textContent=`已连接 ${pl} ${br}-${db}-${sb}-${pa.charAt(0).toUpperCase()+pa.slice(1)}`;st.className='status-text connected';
+    setCfgDis(true);showToast('串口已打开','success');startReading();
+  }catch(e){showToast('打开失败:'+e.message,'error',3000)}
+}
+async function closePort(){
+  if(!isConnected||!port)return;
+  isConnected=false;
+  const r=reader;reader=null;
+  try{if(r){await r.cancel();r.releaseLock()}}catch(e){}
+  try{await port.close()}catch(e){}
+  port=null;document.getElementById('statusText').textContent='未连接';
+  document.getElementById('statusText').className='status-text';setCfgDis(false);showToast('串口已关闭','info');
+}
+function setCfgDis(d){['portSelect','baudRate','dataBits','stopBits','parity'].forEach(id=>document.getElementById(id).disabled=d);
+  document.getElementById('btnOpen').disabled=d;document.getElementById('btnClose').disabled=!d;document.getElementById('btnScan').disabled=d}
+
+/* ============================== 蓝牙配置 ============================== */
+async function scanBluetooth(){
+  if(!navigator.bluetooth){showToast('浏览器不支持Web Bluetooth API','error',4000);return}
+  try{
+    btDevice=await navigator.bluetooth.requestDevice({
+      acceptAllDevices:true,
+      optionalServices:[BT_SERVICE_UUID,'battery_service']
+    });
+    const sel=document.getElementById('btDeviceSelect');
+    sel.innerHTML='';
+    const opt=document.createElement('option');
+    opt.value='0';
+    opt.textContent=btDevice.name||'未命名设备';
+    sel.appendChild(opt);
+    sel.disabled=false;
+    document.getElementById('btnBtConnect').disabled=false;
+    showToast('扫描完成','success');
+  }catch(e){
+    if(e.name==='NotFoundError')showToast('未选择设备','info');
+    else showToast('扫描失败:'+e.message,'error',3000);
+  }
+}
+
+async function connectBluetooth(){
+  if(btConnected)return;
+
+  // 如果没有设备对象，提示扫描；如果有设备但未连接，允许重新连接
+  if(!btDevice){
+    showToast('请先扫描设备','error');
+    return;
+  }
+
+  try{
+    showToast('正在连接...','info',1000);
+
+    // 步骤1: 连接GATT服务器（如果设备已断开，会自动重新连接）
+    btServer=await btDevice.gatt.connect();
+    console.log('GATT连接成功');
+
+    // 步骤2: 尝试获取服务和特征
+    try{
+      const service=await btServer.getPrimaryService(BT_SERVICE_UUID);
+      btTxCharacteristic=await service.getCharacteristic(BT_TX_UUID);
+      btRxCharacteristic=await service.getCharacteristic(BT_RX_UUID);
+
+      // 启用通知接收数据
+      await btRxCharacteristic.startNotifications();
+      btRxCharacteristic.addEventListener('characteristicvaluechanged',handleBtData);
+      console.log('服务和特征获取成功');
+    }catch(e){
+      console.log('获取服务失败，但GATT已连接:',e.message);
+      showToast('警告: 设备可能不支持采集仪服务','info',3000);
+    }
+
+    // 标记为已连接（即使服务获取失败，GATT连接也是成功的）
+    btConnected=true;
+    isConnected=true;
+    createDec();
+
+    const st=document.getElementById('statusText');
+    st.textContent=`已连接 ${btDevice.name||'蓝牙设备'}`;
+    st.className='status-text connected';
+
+    document.getElementById('btnBtConnect').disabled=true;
+    document.getElementById('btnBtDisconnect').disabled=false;
+    document.getElementById('btnBtScan').disabled=true;
+
+    showToast('蓝牙已连接','success');
+
+    // 尝试读取信号强度和电池电量（不影响连接状态）
+    setTimeout(()=>updateBtInfo(),500);
+  }catch(e){
+    console.error('GATT连接失败:',e);
+    showToast('连接失败:'+e.message,'error',3000);
+    btConnected=false;
+    isConnected=false;
+    // 清理状态
+    if(btServer){
+      try{btServer.disconnect()}catch(e){}
+    }
+    btServer=null;
+    btTxCharacteristic=null;
+    btRxCharacteristic=null;
+  }
+}
+
+async function disconnectBluetooth(){
+  if(!btConnected||!btDevice)return;
+  try{
+    if(btRxCharacteristic){
+      btRxCharacteristic.removeEventListener('characteristicvaluechanged',handleBtData);
+      await btRxCharacteristic.stopNotifications();
+    }
+    if(btServer)btServer.disconnect();
+
+    btDevice=null;
+    btServer=null;
+    btTxCharacteristic=null;
+    btRxCharacteristic=null;
+    btConnected=false;
+    isConnected=false;
+
+    document.getElementById('statusText').textContent='未连接';
+    document.getElementById('statusText').className='status-text';
+    document.getElementById('btnBtConnect').disabled=false;
+    document.getElementById('btnBtDisconnect').disabled=true;
+    document.getElementById('btnBtScan').disabled=false;
+    document.getElementById('btRssi').textContent='-- dBm';
+    document.getElementById('btBattery').textContent='--%';
+
+    showToast('蓝牙已断开','info');
+  }catch(e){
+    showToast('断开失败:'+e.message,'error',3000);
+  }
+}
+
+function handleBtData(event){
+  const value=event.target.value;
+  const bytes=new Uint8Array(value.buffer);
+
+  if(ftActive){
+    for(let i=0;i<bytes.length;i++)ftPushByte(bytes[i]);
+    return;
+  }
+
+  rxByteCount+=bytes.length;
+  document.getElementById('rxCount').textContent=rxByteCount;
+  for(let i=0;i<bytes.length;i++)rxBuffer.push(bytes[i]);
+  const txt=decStream(Array.from(bytes));
+
+  // 处理OTA更新进度（复用串口的逻辑）
+  if(otaInProgress){
+    otaDataBuffer+=txt;
+    if(otaDataBuffer.length>10000){
+      otaDataBuffer=otaDataBuffer.slice(-10000);
+    }
+    if(otaFileSize===0){
+      const fileSizeMatch=otaDataBuffer.match(/file_size:\s*(\d+)/);
+      if(fileSizeMatch){
+        otaFileSize=parseInt(fileSizeMatch[1]);
+        updateIAPStatus('准备下载固件...','文件大小: '+(otaFileSize/1024).toFixed(2)+' KB');
+      }
+    }
+    const progressRegex=/\[[=>\s]*\]\s*(\d+)%/g;
+    const allMatches=[...otaDataBuffer.matchAll(progressRegex)];
+    if(allMatches.length>0){
+      const lastMatch=allMatches[allMatches.length-1];
+      const latestProgress=parseInt(lastMatch[1]);
+      if(latestProgress>=otaCurrentProgress){
+        otaCurrentProgress=latestProgress;
+        otaPhaseShown.downloading=true;
+        updateIAPProgress(otaCurrentProgress);
+        if(otaFileSize>0){
+          const downloadedKB=Math.floor(otaFileSize*otaCurrentProgress/100/1024);
+          const totalKB=(otaFileSize/1024).toFixed(2);
+          updateIAPStatus('正在下载固件...','进度: '+otaCurrentProgress+'% ('+downloadedKB+' KB / '+totalKB+' KB)');
+        }else{
+          updateIAPStatus('正在下载固件...','进度: '+otaCurrentProgress+'%');
+        }
+        if(otaCurrentProgress===100){
+          updateIAPStatus('下载完成','固件正在写入Flash...');
+        }
+      }
+    }
+    if(!otaPhaseShown.downloading){
+      if(!otaPhaseShown.connecting&&txt.includes('AT^IPOPEN')){
+        otaPhaseShown.connecting=true;
+        updateIAPStatus('正在连接服务器...','建立TCP连接中');
+      }
+      if(!otaPhaseShown.headRequest&&txt.includes('HEAD /')){
+        otaPhaseShown.headRequest=true;
+        updateIAPStatus('正在获取固件信息...','发送HEAD请求');
+      }
+    }
+    if(otaDataBuffer.includes('AT^IPCLOSE')||otaDataBuffer.includes('IPCLOSE')){
+      setTimeout(()=>{
+        updateIAPStatus('OTA更新完成','设备将自动重启应用新固件');
+        showToast('OTA更新完成','success');
+        setTimeout(()=>{
+          hideIAPOverlay();
+          otaInProgress=false;
+          otaFileSize=0;
+          otaDataBuffer='';
+          otaCurrentProgress=0;
+          otaPhaseShown={connecting:false,headRequest:false,downloading:false};
+          document.querySelector('.iap-modal h3').textContent='📦 IAP固件更新中...';
+        },3000);
+      },500);
+    }
+  }
+
+  if(currentMode==='terminal'){
+    appendTerm(txt,'resp');
+  }else{
+    rxFrameAccum(bytes,txt);
+  }
+}
+
+async function updateBtInfo(){
+  if(!btDevice||!btConnected)return;
+  try{
+    // 读取信号强度（RSSI）
+    if(btDevice.gatt&&btDevice.gatt.connected){
+      // Web Bluetooth API不直接提供RSSI，这里显示连接状态
+      document.getElementById('btRssi').textContent='已连接';
+    }
+
+    // 尝试读取电池电量
+    try{
+      const batteryService=await btServer.getPrimaryService('battery_service');
+      const batteryChar=await batteryService.getCharacteristic('battery_level');
+      const value=await batteryChar.readValue();
+      const battery=value.getUint8(0);
+      document.getElementById('btBattery').textContent=battery+'%';
+    }catch(e){
+      // 设备可能不支持电池服务
+      document.getElementById('btBattery').textContent='不支持';
+    }
+  }catch(e){
+    console.log('更新蓝牙信息失败:',e);
+  }
+}
+
+async function writeBtBytes(data){
+  if(!btTxCharacteristic)throw new Error('蓝牙未连接');
+  const chunk=data instanceof Uint8Array?data:new Uint8Array(data);
+  // 蓝牙特征值通常有大小限制（20字节或更多），需要分包发送
+  // 增加延迟时间，确保设备有足够时间接收和拼接数据
+  const maxChunkSize=20;
+  for(let i=0;i<chunk.length;i+=maxChunkSize){
+    const part=chunk.slice(i,Math.min(i+maxChunkSize,chunk.length));
+    await btTxCharacteristic.writeValueWithoutResponse(part);
+    if(i+maxChunkSize<chunk.length)await delay(50); // 增加延迟到50ms
+  }
+}
+
+/* ============================== 原始字节读取 ============================== */
+async function startReading(){
+  while(port&&port.readable&&isConnected){
+    try{reader=port.readable.getReader();
+      while(true){const{value,done}=await reader.read();if(done)break;if(!value||!value.length)continue;
+        if(ftActive){for(let i=0;i<value.length;i++)ftPushByte(value[i]);continue}
+        rxByteCount+=value.length;document.getElementById('rxCount').textContent=rxByteCount;
+        for(let i=0;i<value.length;i++)rxBuffer.push(value[i]);
+        const txt=decStream(Array.from(value));
+
+        // OTA更新进度解析（在所有模式下都生效）
+        if(otaInProgress){
+          // 累积数据到缓冲区（增大到10000字符，确保不会截断进度数据）
+          otaDataBuffer+=txt;
+          if(otaDataBuffer.length>10000){
+            otaDataBuffer=otaDataBuffer.slice(-10000);
+          }
+
+          // 解析文件大小: file_size: 104652（优先解析，不受下载阶段影响）
+          if(otaFileSize===0){
+            const fileSizeMatch=otaDataBuffer.match(/file_size:\s*(\d+)/);
+            if(fileSizeMatch){
+              otaFileSize=parseInt(fileSizeMatch[1]);
+              updateIAPStatus('准备下载固件...','文件大小: '+(otaFileSize/1024).toFixed(2)+' KB');
+            }
+          }
+
+          // 解析进度条: [=====>     ] 50%
+          // 关键：使用matchAll在整个缓冲区中查找所有进度条，取最后一个（最新的）
+          // 设备使用\r在同一行刷新：\r[>] 0%\r[>] 1%\r[=>] 2%...
+          // 正则优化：匹配 [ 后跟任意数量的=、>、空格，然后是 ] 和百分比
+          const progressRegex=/\[[=>\s]*\]\s*(\d+)%/g;
+          const allMatches=[...otaDataBuffer.matchAll(progressRegex)];
+
+          if(allMatches.length>0){
+            // 取最后一个匹配（最新的进度）
+            const lastMatch=allMatches[allMatches.length-1];
+            const latestProgress=parseInt(lastMatch[1]);
+
+            // 只要检测到进度条，就更新显示（包括0%）
+            if(latestProgress>=otaCurrentProgress){
+              otaCurrentProgress=latestProgress;
+              otaPhaseShown.downloading=true; // 标记已进入下载阶段
+              updateIAPProgress(otaCurrentProgress);
+              if(otaFileSize>0){
+                const downloadedKB=Math.floor(otaFileSize*otaCurrentProgress/100/1024);
+                const totalKB=(otaFileSize/1024).toFixed(2);
+                updateIAPStatus('正在下载固件...','进度: '+otaCurrentProgress+'% ('+downloadedKB+' KB / '+totalKB+' KB)');
+              }else{
+                updateIAPStatus('正在下载固件...','进度: '+otaCurrentProgress+'%');
+              }
+
+              // 如果达到100%，等待完成
+              if(otaCurrentProgress===100){
+                updateIAPStatus('下载完成','固件正在写入Flash...');
+              }
+            }
+          }
+
+          // 以下状态检测只在未进入下载阶段时执行，避免覆盖进度显示
+          if(!otaPhaseShown.downloading){
+            // 检测TCP连接阶段（只显示一次）
+            if(!otaPhaseShown.connecting&&txt.includes('AT^IPOPEN')){
+              otaPhaseShown.connecting=true;
+              updateIAPStatus('正在连接服务器...','建立TCP连接中');
+            }
+
+            // 检测HEAD请求阶段（只显示一次）
+            if(!otaPhaseShown.headRequest&&txt.includes('HEAD /')){
+              otaPhaseShown.headRequest=true;
+              updateIAPStatus('正在获取固件信息...','发送HEAD请求');
+            }
+          }
+
+          // 检测OTA完成（看到AT^IPCLOSE或IPCLOSE）
+          if(otaDataBuffer.includes('AT^IPCLOSE')||otaDataBuffer.includes('IPCLOSE')){
+            setTimeout(()=>{
+              updateIAPStatus('OTA更新完成','设备将自动重启应用新固件');
+              showToast('OTA更新完成','success');
+              setTimeout(()=>{
+                hideIAPOverlay();
+                otaInProgress=false;
+                otaFileSize=0;
+                otaDataBuffer='';
+                otaCurrentProgress=0;
+                otaPhaseShown={connecting:false,headRequest:false,downloading:false};
+                // 恢复浮窗标题
+                document.querySelector('.iap-modal h3').textContent='📦 IAP固件更新中...';
+              },3000);
+            },500);
+          }
+        }
+
+        if(currentMode==='terminal'){appendTerm(txt,'resp')}
+        else{rxFrameAccum(new Uint8Array(value),txt)}
+      }
+    }catch(e){}finally{if(reader){try{reader.releaseLock()}catch(e){}reader=null}}
+  }
+}
+async function writeBytes(d){
+  if(commType==='bluetooth'){
+    await writeBtBytes(d);
+  }else{
+    if(!port||!port.writable)throw new Error('串口不可写');
+    const w=port.writable.getWriter();await w.write(d instanceof Uint8Array?d:new Uint8Array(d));w.releaseLock();
+  }
+}
+
+/* ============================== 常规收发 ============================== */
+async function sendData(){
+  if(!isConnected){showToast('未连接','error');return}
+  const el=document.getElementById('txInput');let t=el.value;if(!t)return;
+
+  if(commType==='bluetooth'){
+    // 蓝牙模式：不添加换行符
+    try{const d=new TextEncoder().encode(t);await writeBytes(d);txByteCount+=d.length;
+      document.getElementById('txCount').textContent=txByteCount;
+      if(document.getElementById('clearAfterSend').checked)el.value='';showToast('发送成功','success',1000);
+    }catch(e){showToast('发送失败:'+e.message,'error')}
+  }else{
+    // 串口模式：添加换行符
+    const leMap={r:'\r',n:'\n',rn:'\r\n',none:''};t+=(leMap[document.getElementById('txLineEnd').value]||'');
+    try{const d=new TextEncoder().encode(t);await writeBytes(d);txByteCount+=d.length;
+      document.getElementById('txCount').textContent=txByteCount;
+      if(document.getElementById('clearAfterSend').checked)el.value='';showToast('发送成功','success',1000);
+    }catch(e){showToast('发送失败:'+e.message,'error')}
+  }
+}
+
+async function sendTermCmd(c){
+  if(!isConnected){showToast('未连接','error');return}
+  try{
+    let cmd=c;
+    if(commType==='bluetooth'){
+      // 蓝牙模式：命令格式为 "0,命令"，不添加换行符
+      cmd='0,'+c;
+    }else{
+      // 串口模式：添加 \r
+      cmd=c+'\r';
+    }
+    const d=new TextEncoder().encode(cmd);
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+  }catch(e){showToast('发送失败','error')}
+}
+function fmtTs(d){const p2=n=>String(n).padStart(2,'0'),p3=n=>String(n).padStart(3,'0');
+  return `[${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}.${p3(d.getMilliseconds())}]`}
+
+/** 帧缓冲累积：在帧间隔时间内的数据合并为一帧 */
+function rxFrameAccum(bytes,txt){
+  // 注意：OTA更新进度解析已在主串口读取循环中统一处理（使用缓冲区累积）
+  // 此处不再重复解析，避免逻辑冲突
+
+  // 命令响应解析（监控模式或文件管理）
+  if(currentCmd){
+    cmdResponseBuffer+=txt;
+    // 检查是否收到完整响应（>> 开始，# 结束）
+    if(cmdResponseBuffer.includes('>>')&&cmdResponseBuffer.includes('#')){
+      const startIdx=cmdResponseBuffer.indexOf('>>');
+      const endIdx=cmdResponseBuffer.indexOf('#',startIdx);
+      if(endIdx>startIdx){
+        const response=cmdResponseBuffer.substring(startIdx+2,endIdx).trim();
+        updateCmdResult(currentCmd,response);
+        // 保存解析后的响应供sendCmdAndWait读取
+        cmdParsedResponse=response;
+        // 清空currentCmd标记响应已完成
+        currentCmd='';
+        cmdResponseBuffer='';
+      }
+    }
+  }
+  // 非时间戳模式：直接显示，不做帧合并
+  if(!document.getElementById('showTimestamp').checked){
+    const disp=document.getElementById('rxDisplay');
+    const isHex=document.getElementById('rxFormat').value==='hex';
+    disp.textContent+=isHex?Array.from(bytes).map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' ')+' ':txt;
+    if(document.getElementById('autoScroll').checked)disp.scrollTop=disp.scrollHeight;
+    return}
+  // 时间戳模式：累积到帧缓冲
+  if(!rxFrameTime)rxFrameTime=new Date();
+  for(let i=0;i<bytes.length;i++)rxFrameBuf.push(bytes[i]);
+  // 重置定时器
+  if(rxFrameTimer)clearTimeout(rxFrameTimer);
+  const timeout=parseInt(document.getElementById('rxFrameTimeout').value)||100;
+  rxFrameTimer=setTimeout(()=>rxFrameFlush(),timeout);
+}
+
+/** 帧缓冲刷新：超时后将累积数据作为一帧输出 */
+function rxFrameFlush(){
+  if(!rxFrameBuf.length)return;
+  const frameBytes=new Uint8Array(rxFrameBuf);
+  const frameTime=rxFrameTime||new Date();
+  rxChunks.push({time:frameTime,bytes:frameBytes});
+  // 显示
+  const disp=document.getElementById('rxDisplay');
+  const isHex=document.getElementById('rxFormat').value==='hex';
+  const ts=fmtTs(frameTime)+' ';
+  if(isHex){disp.textContent+=ts+Array.from(frameBytes).map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' ')+'\n'}
+  else{const dec=new TextDecoder(getEnc(),{fatal:false});disp.textContent+=ts+dec.decode(frameBytes)+'\n'}
+  if(document.getElementById('autoScroll').checked)disp.scrollTop=disp.scrollHeight;
+  // 清空帧缓冲
+  rxFrameBuf=[];rxFrameTime=null;rxFrameTimer=null;
+}
+
+function refreshRxDisplay(){const d=document.getElementById('rxDisplay');d.textContent='';
+  // 先刷新待处理的帧缓冲
+  if(rxFrameBuf.length)rxFrameFlush();
+  const isHex=document.getElementById('rxFormat').value==='hex';
+  const showTs=document.getElementById('showTimestamp').checked;
+  if(showTs){
+    rxChunks.forEach(ck=>{const ts=fmtTs(ck.time)+' ';
+      if(isHex){d.textContent+=ts+Array.from(ck.bytes).map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' ')+'\n'}
+      else{const dec=new TextDecoder(getEnc(),{fatal:false});d.textContent+=ts+dec.decode(ck.bytes)+'\n'}});
+  }else{d.textContent=isHex?rxBuffer.map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' '):decAll(rxBuffer)}
+  if(document.getElementById('autoScroll').checked)d.scrollTop=d.scrollHeight}
+function clearRx(){document.getElementById('rxDisplay').textContent='';rxBuffer=[];rxChunks=[];rxFrameBuf=[];rxFrameTime=null;if(rxFrameTimer){clearTimeout(rxFrameTimer);rxFrameTimer=null}}
+function clearTx(){document.getElementById('txInput').value=''}
+function resetStats(){rxByteCount=txByteCount=0;document.getElementById('rxCount').textContent='0';document.getElementById('txCount').textContent='0'}
+
+/* ============================== 终端模式 ============================== */
+function switchMode(mode){
+  const ic=document.getElementById('iconMode');
+  const n=document.getElementById('normalMode');
+  const t=document.getElementById('terminalMode');
+  const fm=document.getElementById('fmPanel');
+  const json=document.getElementById('jsonPanel');
+
+  const bi=document.getElementById('btnModeIcon');
+  const bn=document.getElementById('btnModeNormal');
+  const bt=document.getElementById('btnModeTerminal');
+  const bfm=document.getElementById('btnModeFM');
+  const bjson=document.getElementById('btnModeJSON');
+
+  // 隐藏所有模式
+  ic.style.display='none';
+  n.style.display='none';
+  t.style.display='none';
+  fm.style.display='none';
+  json.style.display='none';
+
+  // 移除所有按钮的active状态
+  bi.classList.remove('active');
+  bn.classList.remove('active');
+  bt.classList.remove('active');
+  bfm.classList.remove('active');
+  bjson.classList.remove('active');
+
+  currentMode=mode;
+
+  // 显示选中的模式
+  if(mode==='icon'){
+    ic.style.display='block';
+    bi.classList.add('active');
+  }else if(mode==='normal'){
+    n.style.display='block';
+    bn.classList.add('active');
+    createDec();
+    refreshRxDisplay();
+  }else if(mode==='terminal'){
+    t.style.display='block';
+    bt.classList.add('active');
+    setTimeout(()=>document.getElementById('terminalInput').focus(),100);
+  }else if(mode==='filemanager'){
+    fm.style.display='block';
+    bfm.classList.add('active');
+  }else if(mode==='json'){
+    json.style.display='block';
+    bjson.classList.add('active');
+  }
+}
+function appendTerm(t,c){const o=document.getElementById('terminalOutput'),s=document.createElement('span');s.className='term-line '+c;
+  s.textContent=t.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g,'');
+  o.appendChild(s);document.getElementById('terminalWindow').scrollTop=document.getElementById('terminalWindow').scrollHeight}
+function clearTerminal(){document.getElementById('terminalOutput').innerHTML=''}
+function focusTerminalInput(){document.getElementById('terminalInput').focus()}
+
+/* ============================== 文件传输面板 ============================== */
+function onProtocolChange(){const v=document.getElementById('ftProtocol').value;
+  document.getElementById('ftOptAscii').style.display=v==='ascii'?'block':'none';
+  document.getElementById('ftOptBinary').style.display=v==='binary'?'block':'none';
+  document.getElementById('ftOptXY').style.display=v.startsWith('xmodem')||v.startsWith('ymodem')?'block':'none';
+  // ASCII/Binary只有发送; XModem/YModem支持收发
+  document.getElementById('ftBtnRecv').style.display=(v==='ascii'||v==='binary')?'none':'inline-block'}
+
+/* ============================== 文件传输日志/进度 ============================== */
+function ftLog(m){const e=document.getElementById('ftLog');e.textContent+=`[${new Date().toLocaleTimeString()}] ${m}\n`;e.scrollTop=e.scrollHeight}
+function ftProg(p){
+  const b=document.getElementById('ftProgress');
+  b.style.width=p+'%';
+  b.textContent=Math.round(p)+'%';
+  // 如果正在进行IAP更新，设置目标进度（平滑动画）
+  if(iapInProgress){
+    iapTargetProgress=Math.round(p);
+  }
+}
+function ftShowProgress(show){['ftInfo','ftProgressOuter','ftLog'].forEach(id=>document.getElementById(id).style.display=show?'block':'none');
+  document.getElementById('ftBtnCancel').style.display=show?'inline-block':'none';
+  document.getElementById('ftBtnSend').disabled=show;document.getElementById('ftBtnRecv').disabled=show}
+function ftCleanup(){ftActive=false;ftCancelled=false;ftRxQueue=[];ftRxResolve=null;
+  document.getElementById('ftBtnSend').disabled=false;document.getElementById('ftBtnRecv').disabled=false;
+  document.getElementById('ftBtnCancel').style.display='none'}
+
+/* ============================== 协议公共 ============================== */
+function crc16(d){let c=0;for(let i=0;i<d.length;i++){c^=d[i]<<8;for(let j=0;j<8;j++){c=(c&0x8000)?((c<<1)^0x1021):(c<<1);c&=0xFFFF}}return c}
+function checksum(d){let s=0;for(let i=0;i<d.length;i++)s+=d[i];return s&0xFF}
+function ftPushByte(b){if(ftRxResolve){const r=ftRxResolve;ftRxResolve=null;r(b)}else ftRxQueue.push(b)}
+function ftWaitByte(ms=10000){return new Promise((res,rej)=>{if(ftCancelled){rej(new Error('取消'));return}
+  if(ftRxQueue.length){res(ftRxQueue.shift());return}
+  const t=setTimeout(()=>{ftRxResolve=null;rej(new Error('超时'))},ms);ftRxResolve=b=>{clearTimeout(t);res(b)}})}
+async function ftWaitFor(exp,ms=10000){const end=Date.now()+ms;
+  while(Date.now()<end){if(ftCancelled)throw new Error('取消');
+    const b=await ftWaitByte(end-Date.now());if(Array.isArray(exp)?exp.includes(b):b===exp)return b}throw new Error('超时')}
+async function ftReadN(n,ms=10000){const r=[];const end=Date.now()+ms;
+  for(let i=0;i<n;i++){if(ftCancelled)throw new Error('取消');r.push(await ftWaitByte(end-Date.now()))}return r}
+async function ftSendCAN(){try{await writeBytes(new Uint8Array([CAN,CAN,CAN,CAN,CAN]))}catch(e){}}
+
+/* ============================== 发送入口 ============================== */
+function ftSendStart(){
+  if(!isConnected){showToast('请先打开串口','error');return}
+  if(ftActive){showToast('传输中','error');return}
+  document.getElementById('ftFileInput').click()}
+
+async function ftFileSelected(evt){
+  const file=evt.target.files[0];if(!file)return;evt.target.value='';
+  const proto=document.getElementById('ftProtocol').value;
+  const data=new Uint8Array(await file.arrayBuffer());
+  document.getElementById('ftFileName').textContent=file.name;
+  document.getElementById('ftFileSize').textContent=fmtSize(data.length);
+  document.getElementById('ftStatus').textContent='准备中...';
+  document.getElementById('ftLog').textContent='';ftProg(0);ftShowProgress(true);
+  ftActive=true;ftCancelled=false;ftRxQueue=[];
+  try{
+    if(proto==='ascii') await ftSendAscii(file);
+    else if(proto==='binary') await ftSendBinary(data);
+    else if(proto==='xmodem') await ftSendXmodem(data,128);
+    else if(proto==='xmodem1k') await ftSendXmodem(data,1024);
+    else if(proto==='ymodem') await ftSendYmodem(file.name,data,128);
+    else if(proto==='ymodem1k') await ftSendYmodem(file.name,data,1024);
+  }catch(e){if(!ftCancelled){ftLog('错误: '+e.message);document.getElementById('ftStatus').textContent='发送失败';
+    showToast('发送失败','error',3000);await ftSendCAN()}}finally{ftCleanup()}}
+
+/* ============================== ASCII 按行发送 ============================== */
+async function ftSendAscii(file){
+  const text=await file.text();
+  const lines=text.split(/\r?\n/);
+  const lineDelay=parseInt(document.getElementById('ftLineDelay').value)||0;
+  const endMap={rn:'\r\n',n:'\n',r:'\r'};
+  const lineEnd=endMap[document.getElementById('ftLineEnd').value]||'\r\n';
+  document.getElementById('ftStatus').textContent='按行发送中...';
+  ftLog(`共 ${lines.length} 行, 行延迟 ${lineDelay}ms`);
+  for(let i=0;i<lines.length;i++){
+    if(ftCancelled)throw new Error('取消');
+    const send=lines[i]+(i<lines.length-1?lineEnd:'');
+    const d=new TextEncoder().encode(send);
+    await writeBytes(d);txByteCount+=d.length;document.getElementById('txCount').textContent=txByteCount;
+    ftProg((i+1)/lines.length*100);
+    if(lineDelay>0)await delay(lineDelay);
+    if(i%50===0)ftLog(`行 ${i+1}/${lines.length}`)}
+  ftProg(100);document.getElementById('ftStatus').textContent='发送完成 ✓';
+  ftLog('ASCII发送完成');showToast('ASCII发送完成','success',3000)}
+
+/* ============================== Binary 分包发送 ============================== */
+async function ftSendBinary(data){
+  const chunkSize=parseInt(document.getElementById('ftChunkSize').value)||1024;
+  const chunkDelay=parseInt(document.getElementById('ftChunkDelay').value)||0;
+  const total=Math.ceil(data.length/chunkSize);
+  document.getElementById('ftStatus').textContent='分包发送中...';
+  ftLog(`共 ${data.length} 字节, 分 ${total} 包, 包大小 ${chunkSize}`);
+  for(let i=0,off=0;off<data.length;i++,off+=chunkSize){
+    if(ftCancelled)throw new Error('取消');
+    const chunk=data.slice(off,off+chunkSize);
+    await writeBytes(chunk);txByteCount+=chunk.length;document.getElementById('txCount').textContent=txByteCount;
+    ftProg(Math.min(100,(off+chunk.length)/data.length*100));
+    if(chunkDelay>0)await delay(chunkDelay);
+    if(i%20===0||i<3)ftLog(`包 ${i+1}/${total}`)}
+  ftProg(100);document.getElementById('ftStatus').textContent='发送完成 ✓';
+  ftLog('Binary发送完成');showToast('Binary发送完成','success',3000)}
+
+/* ============================== XModem 发送 (128/1024) ============================== */
+async function ftSendXmodem(data,blockSize){
+  document.getElementById('ftStatus').textContent='等待接收方启动...';
+  ftLog(`XModem${blockSize===1024?'-1K':''} 发送, 等待 C 或 NAK...`);
+  // 等待接收方发 C(CRC) 或 NAK(Checksum)
+  const init=await ftWaitFor([C_CHAR,NAK],60000);
+  const useCRC=(init===C_CHAR);
+  ftLog(`校验模式: ${useCRC?'CRC-16':'CheckSum'}`);
+  document.getElementById('ftStatus').textContent='传输中...';
+  const hdr=blockSize===1024?STX:SOH;
+  let off=0,seq=1,total=Math.ceil(data.length/blockSize);
+  while(off<data.length){
+    if(ftCancelled)throw new Error('取消');
+    const blk=new Uint8Array(blockSize);const chunk=data.slice(off,off+blockSize);blk.set(chunk,0);
+    if(chunk.length<blockSize)for(let i=chunk.length;i<blockSize;i++)blk[i]=0x1A;
+    // 构造包
+    const pkt=new Uint8Array(3+blockSize+(useCRC?2:1));
+    pkt[0]=hdr;pkt[1]=seq&0xFF;pkt[2]=(~seq)&0xFF;pkt.set(blk,3);
+    if(useCRC){const c=crc16(blk);pkt[3+blockSize]=(c>>8)&0xFF;pkt[3+blockSize+1]=c&0xFF}
+    else{pkt[3+blockSize]=checksum(blk)}
+    await writeBytes(pkt);
+    const resp=await ftWaitFor([ACK,NAK,CAN],10000);
+    if(resp===CAN)throw new Error('接收方取消');
+    if(resp===NAK){ftLog(`包${seq} NAK, 重发`);continue}
+    off+=blockSize;seq=(seq+1)&0xFF;if(seq===0)seq=1;
+    ftProg(Math.min(100,off/data.length*100));
+    if(total<=20||seq%20===1)ftLog(`包 ${Math.ceil(off/blockSize)}/${total}`)}
+  // EOT
+  await writeBytes(new Uint8Array([EOT]));
+  try{await ftWaitFor(ACK,5000)}catch(e){}
+  ftProg(100);document.getElementById('ftStatus').textContent='发送完成 ✓';
+  ftLog('XModem发送完成');showToast('发送完成','success',3000)}
+
+/* ============================== XModem 接收 (128/1024) ============================== */
+function ftRecvStart(){
+  if(!isConnected){showToast('请先打开串口','error');return}
+  if(ftActive){showToast('传输中','error');return}
+  const proto=document.getElementById('ftProtocol').value;
+  document.getElementById('ftFileName').textContent='等待...';
+  document.getElementById('ftFileSize').textContent='-';
+  document.getElementById('ftStatus').textContent='请求接收...';
+  document.getElementById('ftLog').textContent='';ftProg(0);ftShowProgress(true);
+  ftActive=true;ftCancelled=false;ftRxQueue=[];
+  (async()=>{try{
+    if(proto==='xmodem')await ftRecvXmodem(128);
+    else if(proto==='xmodem1k')await ftRecvXmodem(1024);
+    else if(proto==='ymodem')await ftRecvYmodem(128);
+    else if(proto==='ymodem1k')await ftRecvYmodem(1024);
+  }catch(e){if(!ftCancelled){ftLog('错误:'+e.message);document.getElementById('ftStatus').textContent='接收失败';
+    showToast('接收失败','error',3000);await ftSendCAN()}}finally{ftCleanup()}})()}
+
+async function ftRecvXmodem(expectBlock){
+  ftLog(`XModem${expectBlock===1024?'-1K':''} 接收`);
+  // 先尝试CRC模式(发C)，失败则切换CheckSum(发NAK)
+  let useCRC=true,pkt=null;
+  for(let r=0;r<6;r++){
+    if(ftCancelled)throw new Error('取消');
+    const ch=r<3?C_CHAR:NAK;useCRC=(ch===C_CHAR);
+    ftLog(`发送 ${useCRC?'C':'NAK'} (${r+1}/6)`);
+    await writeBytes(new Uint8Array([ch]));
+    try{pkt=await xmRecvPkt(useCRC,5000);break}catch(e){if(r===5)throw new Error('发送方未响应')}}
+  document.getElementById('ftStatus').textContent='接收中...';
+  ftLog(`校验: ${useCRC?'CRC-16':'CheckSum'}`);
+  const buf=[];let cnt=0;
+  // 第一个包已收到
+  while(true){
+    if(!pkt)break;// EOT already handled below
+    cnt++;for(const b of pkt.data)buf.push(b);
+    await writeBytes(new Uint8Array([ACK]));
+    ftProg(0);// XModem无文件大小，显示包数
+    if(cnt<=3||cnt%10===0)ftLog(`包 ${cnt}, ${buf.length} 字节`);
+    // 收下一个包或EOT
+    try{
+      const h=await ftWaitFor([SOH,STX,EOT,CAN],15000);
+      if(h===EOT){ftLog('收到EOT');await writeBytes(new Uint8Array([ACK]));break}
+      if(h===CAN)throw new Error('发送方取消');
+      const bs=h===STX?1024:128;
+      const seq=await ftWaitByte(5000),seqC=await ftWaitByte(5000);
+      if(((seq+seqC)&0xFF)!==0xFF)throw new Error('序号错误');
+      const d=await ftReadN(bs,10000);
+      if(useCRC){const ch2=await ftWaitByte(5000),cl=await ftWaitByte(5000);
+        if(((ch2<<8)|cl)!==crc16(d))throw new Error('CRC错误')}
+      else{const cs=await ftWaitByte(5000);if(cs!==checksum(d))throw new Error('校验错误')}
+      pkt={seq,data:d}
+    }catch(e){throw e}}
+  ftProg(100);document.getElementById('ftStatus').textContent='接收完成 ✓';
+  ftLog(`共 ${buf.length} 字节`);showToast('接收完成','success',3000);
+  // XModem无文件名，用默认名保存
+  saveFile(buf,'xmodem_received.bin')}
+
+/** 接收一个XModem包(含header读取) */
+async function xmRecvPkt(useCRC,ms){
+  const h=await ftWaitFor([SOH,STX,EOT,CAN],ms);
+  if(h===EOT)throw new Error('EOT');if(h===CAN)throw new Error('取消');
+  const bs=h===STX?1024:128;
+  const seq=await ftWaitByte(ms),seqC=await ftWaitByte(ms);
+  if(((seq+seqC)&0xFF)!==0xFF)throw new Error('序号错误');
+  const d=await ftReadN(bs,ms);
+  if(useCRC){const ch=await ftWaitByte(ms),cl=await ftWaitByte(ms);if(((ch<<8)|cl)!==crc16(d))throw new Error('CRC错误')}
+  else{const cs=await ftWaitByte(ms);if(cs!==checksum(d))throw new Error('校验错误')}
+  return{seq,data:d}}
+
+/* ============================== YModem 发送 ============================== */
+async function ftSendYmodem(fileName,fileData,blockSize){
+  const fileSize=fileData.length;
+  document.getElementById('ftStatus').textContent='等待 C...';
+  ftLog(`YModem${blockSize===1024?'-1K':''} 发送, 等待 C...`);
+  const init=await ftWaitFor([C_CHAR,NAK],60000);
+  const useCRC=(init===C_CHAR);
+  ftLog(`校验: ${useCRC?'CRC-16':'CheckSum'}`);
+  // 包0: 文件头 (SOH, 128字节)
+  const hdr=new Uint8Array(128);const nb=new TextEncoder().encode(fileName);
+  const sb=new TextEncoder().encode(fileSize.toString());
+  hdr.set(nb,0);hdr[nb.length]=0;hdr.set(sb,nb.length+1);
+  await ymSendPkt(0,hdr,false,useCRC);ftLog('文件头已发送');
+  await ftWaitFor(ACK,10000);ftLog('文件头 ACK');
+  await ftWaitFor([C_CHAR,NAK],10000);
+  document.getElementById('ftStatus').textContent='传输中...';
+  // 数据包
+  const useSTX=(blockSize===1024);let off=0,seq=1,total=Math.ceil(fileSize/blockSize);
+  while(off<fileSize){
+    if(ftCancelled)throw new Error('取消');
+    const blk=new Uint8Array(blockSize);const chunk=fileData.slice(off,off+blockSize);
+    blk.set(chunk,0);if(chunk.length<blockSize)for(let i=chunk.length;i<blockSize;i++)blk[i]=0x1A;
+    await ymSendPkt(seq&0xFF,blk,useSTX,useCRC);
+    const resp=await ftWaitFor([ACK,NAK,CAN],10000);
+    if(resp===CAN)throw new Error('设备取消');
+    if(resp===NAK){ftLog(`包${seq} NAK`);continue}
+    off+=blockSize;seq++;ftProg(Math.min(100,off/fileSize*100));
+    if(seq<=4||seq%20===0)ftLog(`包 ${seq-1}/${total}`)}
+  // EOT
+  ftLog('发送 EOT');await writeBytes(new Uint8Array([EOT]));
+  try{await ftWaitFor(NAK,5000);ftLog('NAK→再发EOT')}catch(e){}
+  await writeBytes(new Uint8Array([EOT]));
+  try{await ftWaitFor([ACK,C_CHAR],5000)}catch(e){}
+  try{await ftWaitFor(C_CHAR,3000)}catch(e){}
+  // 空结束包
+  await ymSendPkt(0,new Uint8Array(128),false,useCRC);
+  try{await ftWaitFor(ACK,5000)}catch(e){}
+  ftProg(100);document.getElementById('ftStatus').textContent='发送完成 ✓';
+  ftLog(`"${fileName}" 发送完成 (${fmtSize(fileSize)})`);showToast('发送完成','success',3000)}
+
+async function ymSendPkt(seq,data,useSTX,useCRC){
+  const pkt=new Uint8Array(3+data.length+(useCRC?2:1));
+  pkt[0]=useSTX?STX:SOH;pkt[1]=seq&0xFF;pkt[2]=(~seq)&0xFF;pkt.set(data,3);
+  if(useCRC){const c=crc16(data);pkt[3+data.length]=(c>>8)&0xFF;pkt[3+data.length+1]=c&0xFF}
+  else{pkt[3+data.length]=checksum(data)}
+  await writeBytes(pkt)}
+
+/* ============================== YModem 接收 ============================== */
+async function ftRecvYmodem(expectBlock){
+  ftLog(`YModem${expectBlock===1024?'-1K':''} 接收`);
+  let useCRC=true,hdrPkt=null;
+  for(let r=0;r<6;r++){
+    if(ftCancelled)throw new Error('取消');
+    const ch=r<3?C_CHAR:NAK;useCRC=(ch===C_CHAR);
+    ftLog(`发送 ${useCRC?'C':'NAK'} (${r+1}/6)`);
+    await writeBytes(new Uint8Array([ch]));
+    try{hdrPkt=await xmRecvPkt(useCRC,5000);break}catch(e){if(r===5)throw new Error('未响应')}}
+  ftLog(`校验: ${useCRC?'CRC-16':'CheckSum'}`);
+  // 解析文件头
+  const ni=hdrPkt.data.indexOf(0);
+  const fName=new TextDecoder('ascii').decode(new Uint8Array(hdrPkt.data.slice(0,ni)));
+  let rest='';for(let i=ni+1;i<hdrPkt.data.length&&hdrPkt.data[i]!==0&&hdrPkt.data[i]!==0x20;i++)rest+=String.fromCharCode(hdrPkt.data[i]);
+  const fSize=parseInt(rest)||0;
+  document.getElementById('ftFileName').textContent=fName||'未知';
+  document.getElementById('ftFileSize').textContent=fmtSize(fSize);
+  document.getElementById('ftStatus').textContent='接收中...';
+  ftLog(`文件: ${fName}, 大小: ${fmtSize(fSize)}`);
+  await writeBytes(new Uint8Array([ACK]));
+  await writeBytes(new Uint8Array([useCRC?C_CHAR:NAK]));
+  // 数据包
+  const buf=[];let cnt=0;
+  while(true){
+    if(ftCancelled)throw new Error('取消');
+    const h=await ftWaitFor([SOH,STX,EOT,CAN],15000);
+    if(h===EOT){ftLog('收到 EOT');
+      await writeBytes(new Uint8Array([NAK]));
+      try{await ftWaitByte(5000)}catch(e){}
+      await writeBytes(new Uint8Array([ACK]));
+      await writeBytes(new Uint8Array([useCRC?C_CHAR:NAK]));
+      try{const ep=await xmRecvPkt(useCRC,5000);await writeBytes(new Uint8Array([ACK]))}catch(e){}
+      break}
+    if(h===CAN)throw new Error('设备取消');
+    const bs=h===STX?1024:128;
+    const seq=await ftWaitByte(5000),seqC=await ftWaitByte(5000);
+    if(((seq+seqC)&0xFF)!==0xFF)throw new Error('序号错误');
+    const d=await ftReadN(bs,10000);
+    if(useCRC){const c1=await ftWaitByte(5000),c2=await ftWaitByte(5000);if(((c1<<8)|c2)!==crc16(d))throw new Error('CRC错误')}
+    else{const cs=await ftWaitByte(5000);if(cs!==checksum(d))throw new Error('校验错误')}
+    cnt++;for(const b of d)buf.push(b);
+    await writeBytes(new Uint8Array([ACK]));
+    ftProg(fSize>0?Math.min(100,buf.length/fSize*100):0);
+    if(cnt<=3||cnt%10===0)ftLog(`包 ${cnt}, ${buf.length} 字节`)}
+  const final=fSize>0?buf.slice(0,fSize):buf;
+  ftProg(100);document.getElementById('ftStatus').textContent='接收完成 ✓';
+  ftLog(`"${fName}" 接收完成 (${fmtSize(final.length)})`);showToast('接收完成','success',3000);
+  saveFile(final,fName||'received_file')}
+
+/* ============================== 保存文件 ============================== */
+function saveFile(data,name){const blob=new Blob([new Uint8Array(data)]);const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(a.href);ftLog('文件已保存')}
+
+/* ============================== 取消传输 ============================== */
+async function ftCancel(){ftCancelled=true;await ftSendCAN();ftLog('用户取消');
+  document.getElementById('ftStatus').textContent='已取消';
+  setTimeout(()=>{ftActive=false;ftShowProgress(false);ftCleanup()},1000)}
+
+/* ============================== 监控模式命令 ============================== */
+// 解析磁盘空间响应
+function parseDiskSpaceResponse(response){
+  try{
+    const lines=response.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
+    const disks=[];
+    let currentDisk=null;
+    for(const line of lines){
+      const totalMatch=line.match(/^(\d+)\s+total\s+space:\s+([\d.]+)\s*MB/i);
+      if(totalMatch){
+        currentDisk={diskNum:parseInt(totalMatch[1]),totalMB:parseFloat(totalMatch[2]),freeMB:0};
+        continue;
+      }
+      const freeMatch=line.match(/^(\d+)\s+free\s+space:\s+([\d.]+)\s*MB/i);
+      if(freeMatch&&currentDisk&&currentDisk.diskNum===parseInt(freeMatch[1])){
+        currentDisk.freeMB=parseFloat(freeMatch[2]);
+        disks.push(currentDisk);
+        currentDisk=null;
+      }
+    }
+    return disks.length>0?disks:null;
+  }catch(e){
+    console.error('Failed to parse disk space response:',e);
+    return null;
+  }
+}
+
+// 生成磁盘饼图路径
+function generateDiskPiePath(percentage){
+  const radius=50;
+  const cx=60;
+  const cy=60;
+  if(percentage>=99.99)return`M${cx},${cy-radius} A${radius},${radius} 0 1,1 ${cx-0.01},${cy-radius} Z`;
+  if(percentage<=0.01)return'';
+  const angle=(percentage/100)*360;
+  const radians=(angle-90)*Math.PI/180;
+  const x=cx+radius*Math.cos(radians);
+  const y=cy+radius*Math.sin(radians);
+  const largeArc=angle>180?1:0;
+  return`M${cx},${cy} L${cx},${cy-radius} A${radius},${radius} 0 ${largeArc},1 ${x},${y} Z`;
+}
+
+// 创建磁盘空间可视化
+function createDiskSpaceVisualization(disks){
+  let html='<div class="disk-viz-container">';
+  disks.forEach(disk=>{
+    const usedMB=disk.totalMB-disk.freeMB;
+    const freePercent=(disk.freeMB/disk.totalMB)*100;
+    const piePath=generateDiskPiePath(freePercent);
+    html+=`<div class="disk-viz-item">
+      <svg class="disk-viz-svg" width="120" height="120" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="50" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+        <circle cx="60" cy="60" r="50" fill="#e17055" opacity="0.9"/>
+        <path d="${piePath}" fill="#00b894" opacity="0.9"/>
+        <circle cx="60" cy="60" r="35" fill="#0d1117"/>
+        <text x="60" y="55" text-anchor="middle" font-size="16" fill="#00b894" font-family="Consolas,monospace">${freePercent.toFixed(1)}%</text>
+        <text x="60" y="70" text-anchor="middle" font-size="10" fill="#a0b4cc" font-family="Consolas,monospace">可用</text>
+      </svg>
+      <div class="disk-viz-label">磁盘 ${disk.diskNum}</div>
+      <div class="disk-viz-stats">总计: ${disk.totalMB.toFixed(2)} MB<br>可用: ${disk.freeMB.toFixed(2)} MB<br>已用: ${usedMB.toFixed(2)} MB</div>
+    </div>`;
+  });
+  html+='</div>';
+  return html;
+}
+
+// 更新命令结果显示
+function updateCmdResult(cmd,response){
+  // 提取命令名称（去掉参数）
+  const cmdName=cmd.split(' ')[0];
+
+  // 特殊处理current_test命令 - 更新RS485通道显示（必须在resultEl检查之前）
+  if(cmdName.startsWith('current_test_ch')){
+    const chNum=parseInt(cmdName.replace('current_test_ch',''));
+    // 解析电压和电流
+    const voltageMatch=response.match(/总线电压:\s*([\d.]+)\s*V/);
+    const currentMatch=response.match(/分流电流:\s*([\d.]+)\s*mA/);
+
+    if(voltageMatch && currentMatch){
+      const voltage=parseFloat(voltageMatch[1]).toFixed(2);
+      const current=parseFloat(currentMatch[1]).toFixed(2);
+      updateChannelDisplay(chNum,voltage,current);
+      showToast(`通道${chNum}已打开`,'success',1500);
+    }else{
+      console.log('[current_test_ch] 解析失败，响应:',response);
+      updateChannelDisplay(chNum,'--','--');
+      showToast(`通道${chNum}数据解析失败`,'error',2000);
+    }
+
+    isChannelOperating=false;
+    return;
+  }
+
+  // 特殊处理channel_power_off命令 - 重置RS485通道显示（必须在resultEl检查之前）
+  if(cmdName.startsWith('channel_power_off_ch')){
+    const chNum=parseInt(cmdName.replace('channel_power_off_ch',''));
+    resetChannelDisplay(chNum);
+    showToast(`通道${chNum}已关闭`,'success',1500);
+    isChannelOperating=false;
+    return;
+  }
+
+  const resultEl=document.getElementById('result_'+cmdName);
+  if(!resultEl)return;
+  // 特殊处理calendar命令 - 更新设备面板时间
+  if(cmdName==='calendar'){
+    const dateTimeMatch=response.match(/Date:(\d{4}-\d{2}-\d{2})\s+Time:(\d{2}:\d{2}:\d{2})/);
+    if(dateTimeMatch){
+      startDeviceTimeClock(dateTimeMatch[1],dateTimeMatch[2]);
+    }
+    // 如果是刷新面板操作，继续执行df命令
+    if(isRefreshingPanel){
+      setTimeout(()=>{
+        executeDfCmd();
+      },100);
+    }
+  }
+  // 特殊处理connect命令 - 更新LTE连接线状态
+  if(cmdName==='connect'){
+    if(response.includes('server_ip:')&&response.includes('OK')){
+      updateLteConnectionStatus(true);
+    }
+  }
+  // 特殊处理disconnect命令 - 更新LTE连接线状态
+  if(cmdName==='disconnect'){
+    if(response.includes('OK')){
+      updateLteConnectionStatus(false);
+    }
+  }
+  // 特殊处理df命令 - 显示SVG可视化并更新设备面板FLASH模块
+  if(cmdName==='df'){
+    const disks=parseDiskSpaceResponse(response);
+    if(disks){
+      // 更新磁盘管理模块的SVG可视化显示
+      resultEl.innerHTML=createDiskSpaceVisualization(disks);
+      resultEl.title=response;
+      // 更新设备面板中的FLASH模块显示
+      disks.forEach(disk=>{
+        updateFlashDisplay(disk.diskNum,disk.totalMB.toFixed(2),disk.freeMB.toFixed(2));
+      });
+      // 如果是刷新面板操作，继续执行voltage_test命令
+      if(isRefreshingPanel){
+        setTimeout(()=>{
+          executeVoltageTest();
+        },100);
+      }
+      return;
+    }
+  }
+  // 特殊处理voltage_test命令 - 更新设备面板电源模块
+  if(cmdName==='voltage_test'){
+    const voltageMatch=response.match(/input_voltage:\s*([\d.]+)/);
+    if(voltageMatch){
+      const voltage=voltageMatch[1];
+      updatePowerDisplay(voltage);
+      // 如果是刷新面板操作，继续执行ble_env_show命令并返回
+      if(isRefreshingPanel){
+        setTimeout(()=>{
+          executeBleEnvShow();
+        },100);
+        return;
+      }
+    }
+    // 非刷新面板操作，继续显示结果
+  }
+  // 特殊处理ble_env_show命令 - 更新设备面板BLE模块
+  if(cmdName==='ble_env_show'){
+    const rolMatch=response.match(/ble_rol\s*=\s*(\d+)/);
+    const renMatch=response.match(/ble_ren\s*=\s*(.+)/);
+    const pweMatch=response.match(/ble_pwe\s*=\s*(\d+)/);
+    const pwdMatch=response.match(/ble_pwd\s*=\s*(.+)/);
+
+    if(rolMatch || renMatch || pweMatch || pwdMatch){
+      updateBleDisplay(
+        rolMatch?rolMatch[1]:'--',
+        renMatch?renMatch[1].trim():'--',
+        pweMatch?pweMatch[1]:'--',
+        pwdMatch?pwdMatch[1].trim():'--'
+      );
+    }
+
+    // 如果是刷新面板操作，继续执行lte_env_show命令并返回
+    if(isRefreshingPanel){
+      setTimeout(()=>{
+        executeLteEnvShow();
+      },100);
+      return;
+    }
+    // 非刷新面板操作，继续显示结果
+  }
+  // 特殊处理lte_env_show命令 - 更新云服务器和LTE模块
+  if(cmdName==='lte_env_show'){
+    const imeiMatch=response.match(/lte_imei\s*=\s*(\d+)/);
+    const ipMatch=response.match(/server1_ip\s*=\s*([\d.]*)/);  // 允许匹配空字符串
+    const portMatch=response.match(/server1_port\s*=\s*(\d+)/);
+    const connectMatch=response.match(/server1_connect_flag\s*=\s*(\d+)/);
+
+    if(imeiMatch){
+      updateLteDisplay(imeiMatch[1]);
+    }
+
+    // 无论IP是否为空，都要更新云服务器显示
+    if(ipMatch && portMatch){
+      const ip=ipMatch[1]||'--';  // 如果IP为空，显示--
+      const port=portMatch[1]==='0'?'--':portMatch[1];  // 如果port为0，显示--
+      const isConnected=connectMatch && connectMatch[1]==='1' && ip!=='--' && port!=='--';
+      updateCloudServerDisplay(ip,port,isConnected);
+    }
+
+    // 如果是刷新面板操作，继续执行lora_print命令并返回
+    if(isRefreshingPanel){
+      setTimeout(()=>{
+        executeLoraPrint();
+      },100);
+      return;
+    }
+    // 非刷新面板操作，继续显示结果
+  }
+  // 特殊处理lora_print命令 - 更新LoRa模块
+  if(cmdName==='lora_print'){
+    const uidMatch=response.match(/lora_uid\s*=\s*([\da-fA-F\s]+)/);
+    const macMatch=response.match(/lora_mac\s*=\s*([A-F0-9]+)/);
+    const netMatch=response.match(/lora_net\s*=\s*([\da-fA-F\s]+)/);
+    const modeMatch=response.match(/lora_mode\s*=\s*(\w+)/);
+
+    if(uidMatch || macMatch || netMatch || modeMatch){
+      updateLoraDisplay(
+        uidMatch?uidMatch[1].trim():'--',
+        macMatch?macMatch[1]:'--',
+        netMatch?netMatch[1].trim():'--',
+        modeMatch?modeMatch[1]:'--'
+      );
+    }
+
+    // 如果是刷新面板操作，标记完成并返回
+    if(isRefreshingPanel){
+      isRefreshingPanel=false;
+      showToast('设备信息刷新完成','success',1500);
+      return;
+    }
+    // 非刷新面板操作，继续显示结果
+  }
+  // 特殊处理current_test命令 - 更新RS485通道显示
+  if(cmdName.startsWith('current_test_ch')){
+    const chNum=parseInt(cmdName.replace('current_test_ch',''));
+    // 解析电压和电流
+    const voltageMatch=response.match(/总线电压:\s*([\d.]+)\s*V/);
+    const currentMatch=response.match(/分流电流:\s*([\d.]+)\s*mA/);
+
+    if(voltageMatch && currentMatch){
+      const voltage=parseFloat(voltageMatch[1]).toFixed(2);
+      const current=parseFloat(currentMatch[1]).toFixed(2);
+      updateChannelDisplay(chNum,voltage,current);
+      showToast(`通道${chNum}已打开`,'success',1500);
+    }else{
+      // 解析失败，显示原始响应用于调试
+      console.log('current_test解析失败，响应内容:',response);
+      showToast(`通道${chNum}数据解析失败`,'error',2000);
+      // 即使解析失败也要更新显示，使用默认值
+      updateChannelDisplay(chNum,'--','--');
+    }
+
+    // 标记操作完成（无论成功失败都要重置标志）
+    isChannelOperating=false;
+    return;
+  }
+  // 特殊处理channel_power_off命令 - 重置RS485通道显示
+  if(cmdName.startsWith('channel_power_off_ch')){
+    const chNum=parseInt(cmdName.replace('channel_power_off_ch',''));
+    resetChannelDisplay(chNum);
+    showToast(`通道${chNum}已关闭`,'success',1500);
+
+    // 标记操作完成
+    isChannelOperating=false;
+    return;
+  }
+  // 默认文本显示
+  let cleanResponse=response.replace(/\r\n/g,'\n').replace(/\r/g,'\n').trim();
+  // 如果响应为空，显示"命令执行成功"
+  if(cleanResponse.length===0){
+    resultEl.textContent='✓ 命令执行成功';
+    resultEl.style.color='#00b894';
+    resultEl.title='命令执行成功';
+    return;
+  }
+  // 恢复默认颜色
+  resultEl.style.color='#00ff00';
+  if(cleanResponse.length>200){
+    cleanResponse=cleanResponse.substring(0,200)+'...';
+  }
+  resultEl.textContent=cleanResponse;
+  resultEl.title=response;
+}
+
+// 设备面板时间更新
+let deviceClockTimer=null;
+let deviceClockTimestamp=null;
+function startDeviceTimeClock(dateStr,timeStr){
+  if(deviceClockTimer){clearInterval(deviceClockTimer);deviceClockTimer=null}
+  const [year,month,day]=dateStr.split('-').map(Number);
+  const [hour,minute,second]=timeStr.split(':').map(Number);
+  deviceClockTimestamp=new Date(year,month-1,day,hour,minute,second).getTime();
+  updateDeviceTimeDisplay();
+  deviceClockTimer=setInterval(()=>{
+    deviceClockTimestamp+=1000;
+    updateDeviceTimeDisplay();
+  },1000);
+}
+function updateDeviceTimeDisplay(){
+  const date=new Date(deviceClockTimestamp);
+  const year=date.getFullYear();
+  const month=String(date.getMonth()+1).padStart(2,'0');
+  const day=String(date.getDate()).padStart(2,'0');
+  const hour=String(date.getHours()).padStart(2,'0');
+  const minute=String(date.getMinutes()).padStart(2,'0');
+  const second=String(date.getSeconds()).padStart(2,'0');
+  const deviceDate=document.getElementById('device_date');
+  const deviceTime=document.getElementById('device_time');
+  if(deviceDate)deviceDate.textContent=`${year}-${month}-${day}`;
+  if(deviceTime)deviceTime.textContent=`${hour}:${minute}:${second}`;
+}
+
+// 更新LTE连接线状态
+function updateLteConnectionStatus(isConnected){
+  const line=document.getElementById('lte_connection_line');
+  const dot=document.getElementById('lte_connection_dot');
+  if(line&&dot){
+    if(isConnected){
+      line.classList.add('connected');
+      dot.style.display='block';
+    }else{
+      line.classList.remove('connected');
+      dot.style.display='none';
+    }
+  }
+}
+
+// 刷新设备面板 - 依次执行calendar、df、voltage_test、lte_env_show、lora_print命令
+let isRefreshingPanel=false;
+async function refreshDevicePanel(){
+  if(!isConnected){
+    showToast('串口未连接','error');
+    return;
+  }
+  try{
+    isRefreshingPanel=true;
+    // 清空之前的响应缓冲
+    cmdResponseBuffer='';
+    currentCmd='calendar';
+    const d=new TextEncoder().encode('calendar\r');
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+    showToast('正在刷新设备信息...','success',1500);
+  }catch(e){
+    showToast('刷新失败:'+e.message,'error');
+    currentCmd='';
+    isRefreshingPanel=false;
+  }
+}
+
+// 执行df命令
+async function executeDfCmd(){
+  try{
+    cmdResponseBuffer='';
+    currentCmd='df';
+    const d=new TextEncoder().encode('df\r');
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+  }catch(e){
+    showToast('获取磁盘信息失败:'+e.message,'error');
+    currentCmd='';
+    isRefreshingPanel=false;
+  }
+}
+
+// 执行voltage_test命令
+async function executeVoltageTest(){
+  try{
+    cmdResponseBuffer='';
+    currentCmd='voltage_test';
+    const d=new TextEncoder().encode('voltage_test\r');
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+  }catch(e){
+    showToast('获取电压失败:'+e.message,'error');
+    currentCmd='';
+    isRefreshingPanel=false;
+  }
+}
+
+// 执行ble_env_show命令
+async function executeBleEnvShow(){
+  try{
+    cmdResponseBuffer='';
+    currentCmd='ble_env_show';
+    const d=new TextEncoder().encode('ble_env_show\r');
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+  }catch(e){
+    showToast('获取BLE信息失败:'+e.message,'error');
+    currentCmd='';
+    isRefreshingPanel=false;
+  }
+}
+
+// 执行lte_env_show命令
+async function executeLteEnvShow(){
+  try{
+    cmdResponseBuffer='';
+    currentCmd='lte_env_show';
+    const d=new TextEncoder().encode('lte_env_show\r');
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+  }catch(e){
+    showToast('获取LTE信息失败:'+e.message,'error');
+    currentCmd='';
+    isRefreshingPanel=false;
+  }
+}
+
+// 执行lora_print命令
+async function executeLoraPrint(){
+  try{
+    cmdResponseBuffer='';
+    currentCmd='lora_print';
+    const d=new TextEncoder().encode('lora_print\r');
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+  }catch(e){
+    showToast('获取LoRa信息失败:'+e.message,'error');
+    currentCmd='';
+    isRefreshingPanel=false;
+  }
+}
+
+// 更新电源模块显示
+function updatePowerDisplay(voltage){
+  const module=document.getElementById('module_power');
+  if(!module)return;
+
+  const valueEl=module.querySelector('.module-value');
+  if(valueEl){
+    valueEl.innerHTML=`输入电压: ${voltage} V`;
+  }
+
+  // 根据电压范围设置状态
+  const v=parseFloat(voltage);
+  module.classList.remove('status-normal','status-error','status-connecting','status-disconnected');
+  if(v>=11 && v<=13){
+    module.classList.add('status-normal');
+  }else if(v>=10 && v<=14){
+    module.classList.add('status-connecting');
+  }else{
+    module.classList.add('status-error');
+  }
+}
+
+// 更新BLE模块显示
+function updateBleDisplay(rol,ren,pwe,pwd){
+  const module=document.getElementById('module_ble');
+  if(!module)return;
+
+  const valueEl=module.querySelector('.module-value');
+  if(valueEl){
+    const roleText=rol==='0'?'从机':'主机';
+    const pwdText=pwe==='0'?'无需密码':'需要密码';
+    valueEl.innerHTML=`角色: ${roleText}<br>名称: ${ren}<br>${pwdText}`;
+  }
+
+  // 设置为正常状态
+  module.classList.remove('status-normal','status-error','status-connecting','status-disconnected');
+  module.classList.add('status-normal');
+}
+
+// 更新云服务器显示
+function updateCloudServerDisplay(ip,port,isConnected){
+  const cloudServer=document.querySelector('.cloud-server');
+  if(!cloudServer)return;
+
+  const labelEl=cloudServer.querySelector('.cloud-label');
+  if(labelEl){
+    labelEl.innerHTML=`云服务器<br><span style="font-size:12px">${ip}:${port}</span>`;
+  }
+
+  // 根据连接状态添加或移除呼吸灯动画
+  if(isConnected){
+    cloudServer.classList.add('connected');
+  }else{
+    cloudServer.classList.remove('connected');
+  }
+}
+
+// 更新LTE模块显示
+function updateLteDisplay(imei){
+  const module=document.getElementById('module_lte');
+  if(!module)return;
+
+  const valueEl=module.querySelector('.module-value');
+  if(valueEl){
+    valueEl.innerHTML=`IMEI:<br>${imei}`;
+  }
+
+  module.classList.remove('status-disconnected');
+  module.classList.add('status-normal');
+}
+
+// 更新LoRa模块显示
+function updateLoraDisplay(uid,mac,net,mode){
+  const module=document.getElementById('module_lora');
+  if(!module)return;
+
+  const valueEl=module.querySelector('.module-value');
+  if(valueEl){
+    // 将lora_mode转换为中文：lora_root=网关，lora_node=节点
+    let roleText='--';
+    if(mode==='lora_root'){
+      roleText='网关';
+    }else if(mode==='lora_node'){
+      roleText='节点';
+    }else if(mode!=='--'){
+      roleText=mode;
+    }
+    valueEl.innerHTML=`角色: ${roleText}<br>UID: ${uid}<br>NET: ${net}`;
+  }
+
+  module.classList.remove('status-disconnected');
+  module.classList.add('status-normal');
+}
+
+// 更新FLASH模块显示
+function updatePowerDisplay(voltage){
+  const module=document.getElementById('module_power');
+  if(!module)return;
+
+  const valueEl=module.querySelector('.module-value');
+  if(valueEl){
+    valueEl.innerHTML=`输入电压: ${voltage} V`;
+  }
+
+  // 根据电压范围设置状态
+  const v=parseFloat(voltage);
+  module.classList.remove('status-normal','status-error','status-connecting','status-disconnected');
+  if(v>=11 && v<=13){
+    module.classList.add('status-normal');
+  }else if(v>=10 && v<=14){
+    module.classList.add('status-connecting');
+  }else{
+    module.classList.add('status-error');
+  }
+}
+function updateFlashDisplay(diskNum,totalMB,freeMB){
+  const moduleId='module_flash'+diskNum;
+  const module=document.getElementById(moduleId);
+  if(!module)return;
+
+  const valueEl=module.querySelector('.module-value');
+  if(valueEl){
+    valueEl.innerHTML=`总容量: ${totalMB} MB<br>剩余: ${freeMB} MB`;
+  }
+
+  // 根据剩余空间百分比设置状态
+  const freePercent=(parseFloat(freeMB)/parseFloat(totalMB))*100;
+  module.classList.remove('status-normal','status-error','status-connecting','status-disconnected');
+  if(freePercent>20){
+    module.classList.add('status-normal');
+  }else if(freePercent>10){
+    module.classList.add('status-connecting');
+  }else{
+    module.classList.add('status-error');
+  }
+}
+
+
+async function sendCmd(cmd){if(!isConnected){showToast('未连接','error');return}
+  try{
+    // 清空之前的响应缓冲
+    cmdResponseBuffer='';
+    currentCmd=cmd;
+    let finalCmd=cmd;
+    if(commType==='bluetooth'){
+      // 蓝牙模式：命令格式为 "0,命令"，不添加换行符
+      finalCmd='0,'+cmd;
+    }else{
+      // 串口模式：添加 \r
+      finalCmd=cmd+'\r';
+    }
+    const d=new TextEncoder().encode(finalCmd);await writeBytes(d);txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;showToast('已发送: '+cmd,'success',1500)}
+  catch(e){showToast('发送失败:'+e.message,'error');currentCmd=''}}
+function sendDateCmd(){const v=document.getElementById('icDate').value;if(!v){showToast('请选择日期','error');return}sendCmd('date '+v)}
+function sendTimeCmd(){const v=document.getElementById('icTime').value;if(!v){showToast('请选择时间','error');return}sendCmd('time '+v)}
+function sendChOpenCmd(){sendCmd('channel_open '+document.getElementById('icChOpen').value)}
+function sendChCloseCmd(){sendCmd('channel_close '+document.getElementById('icChClose').value)}
+function sendBleBpsCmd(){sendCmd('ble_bps '+document.getElementById('icBleBps').value)}
+function sendBleSetupCmd(){const rol=document.getElementById('icBleRol').value,cit=document.getElementById('icBleCit').value,ren=document.getElementById('icBleRen').value,adp=document.getElementById('icBleAdp').value,tpl=document.getElementById('icBleTpl').value,pwe=document.getElementById('icBlePwe').value,pwd=document.getElementById('icBlePwd').value;if(!ren){showToast('请输入广播名称','error');return}sendCmd('ble_setup '+rol+' '+cit+' '+ren+' '+adp+' '+tpl+' '+pwe+' '+pwd)}
+function sendLoraSetupCmd(){sendCmd('lora_setup '+document.getElementById('icLoraMode').value+' '+document.getElementById('icLoraNet').value)}
+function sendLoraNetCmd(){sendCmd('lora_networking '+document.getElementById('icLoraNum').value+' '+document.getElementById('icLoraUid').value)}
+function sendLoraTestCmd(){sendCmd('lora_test '+document.getElementById('icLoraTNum').value+' '+document.getElementById('icLoraTCmd').value)}
+function sendConnectCmd(){sendCmd('connect '+document.getElementById('icConSock').value+' '+document.getElementById('icConAddr').value)}
+function sendDisconnectCmd(){sendCmd('disconnect '+document.getElementById('icDisSock').value)}
+function sendLteTestCmd(){sendCmd('lte_test '+document.getElementById('icLteSock').value+' '+document.getElementById('icLteData').value)}
+function sendCatCmd(){const v=document.getElementById('icCatF').value;if(!v){showToast('请输入文件路径','error');return}sendCmd('cat '+v)}
+function sendSizeCmd(){const v=document.getElementById('icSizeF').value;if(!v){showToast('请输入文件路径','error');return}sendCmd('size '+v)}
+function sendRmCmd(){const v=document.getElementById('icRmF').value;if(!v){showToast('请输入文件路径','error');return}if(confirm('确认删除 '+v+' ?'))sendCmd('rm '+v)}
+function sendFormatCmd(){if(confirm('确认格式化磁盘'+document.getElementById('icFmtDisk').value+'?'))sendCmd('format '+document.getElementById('icFmtDisk').value)}
+function sendSetConfigCmd(){sendCmd('set_config '+document.getElementById('icCfgSave').value+' '+document.getElementById('icCfgFree').value+' '+document.getElementById('icCfgIntv').value+' '+document.getElementById('icCfgCnt').value+' '+document.getElementById('icCfgCd').value)}
+function sendSensorTestCmd(){sendCmd('sensor_test '+document.getElementById('icSenTCh').value+' '+document.getElementById('icSenTCnt').value)}
+function sendSensorMeasureCmd(){sendCmd('sensor_measure '+document.getElementById('icSenMCh').value+' '+document.getElementById('icSenMCnt').value)}
+function sendRs485TestCmd(){sendCmd('rs485_test '+document.getElementById('icRsCh').value+' '+document.getElementById('icRsBaud').value+' '+document.getElementById('icRsStr').value)}
+function sendLfsTestCmd(){sendCmd('lfs_test '+document.getElementById('icLfsNum').value)}
+function sendFramTestCmd(){const data=document.getElementById('icFramData').value;if(data){sendCmd('fram_test '+data)}else{sendCmd('fram_test')}}
+function sendOtaUpdateCmd(){
+  const v=document.getElementById('icOtaUrl').value;
+  if(!v){showToast('请输入OTA地址','error');return}
+
+  // 启动OTA进度监控，重置所有状态变量
+  otaInProgress=true;
+  otaFileSize=0;
+  otaCurrentProgress=0;
+  otaDataBuffer='';
+  otaPhaseShown={connecting:false,headRequest:false,downloading:false};
+  showIAPOverlay();
+  updateIAPStatus('正在发送OTA更新命令...','设备将开始下载固件');
+  updateIAPProgress(0);
+
+  // 修改浮窗标题为OTA
+  document.querySelector('.iap-modal h3').textContent='🌐 OTA固件更新中...';
+
+  sendCmd('ota_update '+v);
+}
+function sendAutoUpdateCmd(){sendCmd('auto_update '+document.getElementById('icAutoUrl').value+' '+document.getElementById('icAutoFlag').value)}
+
+/* ============================== 电源模块交互功能 ============================== */
+// 处理电源模块点击
+async function handlePowerClick(){
+  if(!isConnected){
+    showToast('串口未连接','error');
+    return;
+  }
+
+  try{
+    showToast('正在查询输入电压...','success',1500);
+
+    // 发送voltage_test命令
+    cmdResponseBuffer='';
+    currentCmd='voltage_test';
+    const d=new TextEncoder().encode('voltage_test\r');
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+
+  }catch(e){
+    showToast('查询电压失败:'+e.message,'error');
+  }
+}
+
+/* ============================== DTU交互功能 ============================== */
+let isDtuOn=false; // DTU状态，false表示断电，true表示上电
+
+// 切换DTU状态
+async function toggleDtu(){
+  if(!isConnected){
+    showToast('串口未连接','error');
+    return;
+  }
+
+  try{
+    const dtuEl=document.getElementById('module_dtu');
+
+    if(isDtuOn){
+      // 当前DTU已上电，点击则断电
+      showToast('正在执行DTU断电...','success',1500);
+      cmdResponseBuffer='';
+      currentCmd='dtu_power_off';
+      const d=new TextEncoder().encode('dtu_power_off\r');
+      await writeBytes(d);
+      txByteCount+=d.length;
+      document.getElementById('txCount').textContent=txByteCount;
+
+      // 更新状态和显示
+      isDtuOn=false;
+      dtuEl.classList.remove('status-normal');
+      dtuEl.classList.add('status-disconnected');
+      const valueEl=dtuEl.querySelector('.module-value');
+      if(valueEl)valueEl.textContent='断电';
+
+    }else{
+      // 当前DTU已断电，点击则上电
+      showToast('正在执行DTU上电...','success',1500);
+      cmdResponseBuffer='';
+      currentCmd='dtu_power_on';
+      const d=new TextEncoder().encode('dtu_power_on\r');
+      await writeBytes(d);
+      txByteCount+=d.length;
+      document.getElementById('txCount').textContent=txByteCount;
+
+      // 更新状态和显示
+      isDtuOn=true;
+      dtuEl.classList.remove('status-disconnected');
+      dtuEl.classList.add('status-normal');
+      const valueEl=dtuEl.querySelector('.module-value');
+      if(valueEl)valueEl.textContent='上电';
+    }
+
+  }catch(e){
+    showToast('DTU操作失败:'+e.message,'error');
+  }
+}
+
+/* ============================== RS485通道交互功能 ============================== */
+let activeChannel=0; // 当前激活的通道号，0表示无激活通道
+let isChannelOperating=false; // 通道操作进行中标志
+
+// 切换通道状态
+async function toggleChannel(chNum){
+  if(!isConnected){
+    showToast('串口未连接','error');
+    return;
+  }
+  if(isChannelOperating){
+    showToast('通道操作进行中，请稍候','warning');
+    return;
+  }
+
+  const chEl=document.getElementById('ch'+chNum);
+  const isActive=chEl.classList.contains('ch-on');
+
+  if(isActive){
+    // 当前通道已激活，点击则关闭
+    await closeChannel(chNum);
+  }else{
+    // 当前通道未激活，点击则打开
+    // 如果有其他通道激活，先重置其显示（设备底层会自动关闭）
+    if(activeChannel>0 && activeChannel!==chNum){
+      resetChannelDisplay(activeChannel);
+    }
+    await openChannel(chNum);
+  }
+}
+
+// 打开通道
+async function openChannel(chNum){
+  try{
+    isChannelOperating=true;
+    showToast(`正在打开通道${chNum}...`,'success',1500);
+
+    // 步骤1: 通道上电
+    cmdResponseBuffer='';
+    currentCmd='channel_power_on';
+    let d=new TextEncoder().encode('channel_power_on\r');
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+
+    // 等待100ms（增加等待时间确保命令执行完成）
+    await new Promise(resolve=>setTimeout(resolve,50));
+
+    // 步骤2: 打开指定通道
+    cmdResponseBuffer='';
+    currentCmd='channel_open';
+    d=new TextEncoder().encode(`channel_open ${chNum}\r`);
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+
+    // 等待2000ms
+    await new Promise(resolve=>setTimeout(resolve,2000));
+
+    // 步骤3: 测试电流
+    cmdResponseBuffer='';
+    currentCmd='current_test_ch'+chNum; // 特殊标记，用于识别是哪个通道的测试
+    d=new TextEncoder().encode('current_test\r');
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+
+    // 更新激活通道
+    activeChannel=chNum;
+
+    // 设置超时保护：8秒后如果还没有响应，自动重置标志
+    setTimeout(()=>{
+      if(isChannelOperating){
+        console.log('通道操作超时，自动重置标志');
+        isChannelOperating=false;
+        showToast('通道操作超时','warning');
+      }
+    },8000);
+
+  }catch(e){
+    showToast('打开通道失败:'+e.message,'error');
+    isChannelOperating=false;
+  }
+}
+
+// 关闭通道
+async function closeChannel(chNum){
+  try{
+    isChannelOperating=true;
+    showToast(`正在关闭通道${chNum}...`,'success',1500);
+
+    // 发送关闭通道命令
+    cmdResponseBuffer='';
+    currentCmd='channel_close';
+    let d=new TextEncoder().encode(`channel_close ${chNum}\r`);
+    await writeBytes(d);
+    txByteCount+=d.length;
+    document.getElementById('txCount').textContent=txByteCount;
+
+    // 等待命令响应后重置显示
+    setTimeout(()=>{
+      resetChannelDisplay(chNum);
+      showToast(`通道${chNum}已关闭`,'success',1500);
+      isChannelOperating=false;
+    },200);
+
+  }catch(e){
+    showToast('关闭通道失败:'+e.message,'error');
+    isChannelOperating=false;
+  }
+}
+
+// 更新通道显示
+function updateChannelDisplay(chNum,voltage,current){
+  const chEl=document.getElementById('ch'+chNum);
+  if(!chEl)return;
+
+  const dataEl=chEl.querySelector('.ch-data');
+  if(dataEl){
+    dataEl.innerHTML=`${voltage}V<br>${current}mA`;
+    dataEl.style.display='block';
+  }
+
+  // 设置为激活状态
+  chEl.classList.remove('ch-off');
+  chEl.classList.add('ch-on');
+}
+
+// 重置通道显示
+function resetChannelDisplay(chNum){
+  const chEl=document.getElementById('ch'+chNum);
+  if(!chEl)return;
+
+  const dataEl=chEl.querySelector('.ch-data');
+  if(dataEl){
+    dataEl.style.display='none';
+    dataEl.innerHTML='';
+  }
+
+  // 设置为关闭状态
+  chEl.classList.remove('ch-on');
+  chEl.classList.add('ch-off');
+
+  // 如果是当前激活通道，清除激活标记
+  if(activeChannel===chNum){
+    activeChannel=0;
+  }
+}
+
+/* ============================== IAP更新功能 ============================== */
+let iapInProgress=false;
+let iapCurrentProgress=0;
+let iapTargetProgress=0;
+let iapProgressInterval=null;
+
+/* ============================== OTA更新功能 ============================== */
+let otaInProgress=false;
+let otaFileSize=0;
+let otaDataBuffer=''; // OTA数据缓冲区，用于累积接收的数据
+let otaCurrentProgress=0; // 当前已显示的最大进度值
+let otaPhaseShown={connecting:false,headRequest:false,downloading:false}; // 阶段状态标志
+
+// 启动IAP更新
+function startIAPUpdate(){
+  if(!isConnected){showToast('请先连接串口','error');return}
+  if(iapInProgress){showToast('IAP更新正在进行中','warning');return}
+  document.getElementById('iapFileInput').click();
+}
+
+// 处理IAP文件选择
+async function handleIAPFileSelected(){
+  const fileInput=document.getElementById('iapFileInput');
+  const file=fileInput.files[0];
+  if(!file){return}
+
+  // 检查文件类型
+  if(!file.name.endsWith('.bin')&&!file.name.endsWith('.hex')){
+    showToast('请选择.bin或.hex固件文件','error');
+    fileInput.value='';
+    return;
+  }
+
+  // 显示确认对话框
+  if(!confirm(`确认使用文件 "${file.name}" 进行IAP更新?\n\n文件大小: ${(file.size/1024).toFixed(2)} KB\n\n更新过程中请勿断开串口或进行其他操作！`)){
+    fileInput.value='';
+    return;
+  }
+
+  iapInProgress=true;
+  showIAPOverlay();
+  updateIAPStatus('正在发送IAP更新命令...','设备将重启进入IAP模式');
+  updateIAPProgress(0);
+
+  try{
+    // 发送iap_update命令（设备会立即重启）
+    await sendCmd('iap_update');
+
+    // 等待设备重启并进入IAP模式（需要较长时间）
+    updateIAPStatus('设备正在重启...','请等待设备进入IAP模式（约5-8秒）');
+    await new Promise(resolve=>setTimeout(resolve,6000));
+
+    updateIAPStatus('设备已进入IAP模式','准备开始传输固件文件');
+    await new Promise(resolve=>setTimeout(resolve,1000));
+
+    // 使用Xmodem-1k协议传输文件
+    await startIAPTransfer(file);
+
+  }catch(e){
+    updateIAPStatus('IAP更新失败','错误: '+e.message);
+    showToast('IAP更新失败: '+e.message,'error');
+    setTimeout(()=>{
+      hideIAPOverlay();
+      iapInProgress=false;
+    },3000);
+  }
+
+  fileInput.value='';
+}
+
+// 开始IAP文件传输
+async function startIAPTransfer(file){
+  // 读取文件内容
+  const data=new Uint8Array(await file.arrayBuffer());
+
+  updateIAPStatus('正在传输固件...','使用Xmodem-1K协议传输');
+
+  // 初始化进度变量
+  iapCurrentProgress=0;
+  iapTargetProgress=0;
+
+  // 启动平滑进度动画（每50ms更新一次）
+  iapProgressInterval=setInterval(()=>{
+    if(iapCurrentProgress<iapTargetProgress){
+      // 平滑增加进度，每次增加1-2%
+      const step=Math.max(1,Math.ceil((iapTargetProgress-iapCurrentProgress)/10));
+      iapCurrentProgress=Math.min(iapCurrentProgress+step,iapTargetProgress);
+      updateIAPProgress(iapCurrentProgress);
+
+      // 更新状态信息
+      const totalBytes=data.length;
+      const currentBytes=Math.floor((iapCurrentProgress/100)*totalBytes);
+      updateIAPStatus('正在传输固件...',`${iapCurrentProgress}% - ${currentBytes}/${totalBytes} 字节`);
+    }
+  },50);
+
+  // 设置文件传输协议为Xmodem-1k
+  document.getElementById('ftProtocol').value='xmodem1k';
+  onProtocolChange();
+
+  // 启动文件传输
+  ftActive=true;
+  ftCancelled=false;
+  ftRxQueue=[];
+
+  try{
+    // 调用Xmodem-1K传输函数
+    await ftSendXmodem(data,1024);
+
+    // 确保进度达到100%
+    iapTargetProgress=100;
+    await new Promise(resolve=>setTimeout(resolve,500));
+
+    if(iapProgressInterval){
+      clearInterval(iapProgressInterval);
+      iapProgressInterval=null;
+    }
+
+    updateIAPProgress(100);
+    updateIAPStatus('传输完成','固件已成功上传，设备正在更新...');
+    showToast('IAP更新完成','success');
+    setTimeout(()=>{
+      hideIAPOverlay();
+      iapInProgress=false;
+    },3000);
+  }catch(e){
+    if(iapProgressInterval){
+      clearInterval(iapProgressInterval);
+      iapProgressInterval=null;
+    }
+    throw e;
+  }finally{
+    ftCleanup();
+  }
+}
+
+// 显示IAP进度浮窗
+function showIAPOverlay(){
+  document.getElementById('iapOverlay').style.display='flex';
+  updateIAPProgress(0);
+}
+
+// 隐藏IAP进度浮窗
+function hideIAPOverlay(){
+  document.getElementById('iapOverlay').style.display='none';
+}
+
+// 更新IAP进度条
+function updateIAPProgress(percent){
+  const fill=document.getElementById('iapProgressFill');
+  fill.style.width=percent+'%';
+  fill.textContent=percent+'%';
+}
+
+// 更新IAP状态信息
+function updateIAPStatus(status,details){
+  document.getElementById('iapStatus').textContent=status;
+  document.getElementById('iapDetails').textContent=details;
+}
+
+/* ============================== 文件管理功能 ============================== */
+
+// ========== JSON校验功能 ==========
+// 校验JSON
+function jsonValidate(){
+  const input=document.getElementById('jsonInput').value.trim();
+  const output=document.getElementById('jsonOutput');
+  const stats=document.getElementById('jsonStats');
+  const sendBtn=document.getElementById('jsonSendBtn');
+
+  if(!input){
+    output.innerHTML='<span class="json-invalid">❌ 错误: 输入为空</span>';
+    stats.style.display='none';
+    sendBtn.style.display='none';
+    return;
+  }
+  try{
+    const obj=JSON.parse(input);
+    output.innerHTML='<span class="json-valid">✅ JSON格式正确</span>\n\n' + JSON.stringify(obj,null,2);
+    // 显示统计信息
+    document.getElementById('jsonStatus').innerHTML='<span class="json-valid">✅ 有效</span>';
+    document.getElementById('jsonType').textContent=Array.isArray(obj)?'数组 (Array)':typeof obj==='object'?'对象 (Object)':typeof obj;
+    document.getElementById('jsonSize').textContent=input.length+' 字符';
+    document.getElementById('jsonKeys').textContent=typeof obj==='object'?Object.keys(obj).length:'N/A';
+    document.getElementById('jsonDepth').textContent=getJSONDepth(obj);
+    stats.style.display='block';
+    // 显示下发至设备按钮
+    sendBtn.style.display='inline-block';
+    showToast('JSON校验通过','success');
+  }catch(e){
+    output.innerHTML='<span class="json-invalid">❌ JSON格式错误</span>\n\n错误信息: '+e.message+'\n\n请检查:\n- 是否缺少引号\n- 是否有多余的逗号\n- 括号是否匹配\n- 键名是否用双引号包裹';
+    document.getElementById('jsonStatus').innerHTML='<span class="json-invalid">❌ 无效</span>';
+    stats.style.display='block';
+    sendBtn.style.display='none';
+    showToast('JSON格式错误','error');
+  }
+}
+
+// 格式化JSON
+function jsonFormat(){
+  const input=document.getElementById('jsonInput').value.trim();
+  if(!input){showToast('输入为空','error');return}
+  try{
+    const obj=JSON.parse(input);
+    const formatted=JSON.stringify(obj,null,2);
+    document.getElementById('jsonInput').value=formatted;
+    showToast('格式化成功','success');
+    jsonValidate();
+  }catch(e){
+    showToast('JSON格式错误: '+e.message,'error');
+  }
+}
+
+// 压缩JSON
+function jsonMinify(){
+  const input=document.getElementById('jsonInput').value.trim();
+  if(!input){showToast('输入为空','error');return}
+  try{
+    const obj=JSON.parse(input);
+    const minified=JSON.stringify(obj);
+    document.getElementById('jsonInput').value=minified;
+    showToast('压缩成功','success');
+    jsonValidate();
+  }catch(e){
+    showToast('JSON格式错误: '+e.message,'error');
+  }
+}
+
+// 清空JSON
+function jsonClear(){
+  document.getElementById('jsonInput').value='';
+  document.getElementById('jsonOutput').innerHTML='等待输入JSON数据...';
+  document.getElementById('jsonStats').style.display='none';
+  document.getElementById('jsonSendBtn').style.display='none';
+  showToast('已清空','success',1000);
+}
+
+// 下发JSON至设备
+async function jsonSendToDevice(){
+  if(!isConnected){showToast('请先连接串口','error');return}
+
+  // 从校验结果中提取JSON文本（跳过第一行的"✅ JSON格式正确"）
+  const outputEl=document.getElementById('jsonOutput');
+  const outputText=outputEl.textContent;
+  const lines=outputText.split('\n');
+
+  // 找到JSON内容的起始位置（跳过状态行）
+  let jsonText='';
+  let foundJson=false;
+  for(let i=0;i<lines.length;i++){
+    if(lines[i].includes('✅ JSON格式正确')){
+      foundJson=true;
+      continue;
+    }
+    if(foundJson){
+      jsonText+=lines[i]+'\n';
+    }
+  }
+  jsonText=jsonText.trim();
+
+  if(!jsonText){
+    showToast('没有找到有效的JSON内容','error');
+    return;
+  }
+
+  // 计算JSON文本的字节大小（UTF-8编码）
+  const encoder=new TextEncoder();
+  const jsonBytes=encoder.encode(jsonText);
+  const size=jsonBytes.length;
+
+  if(!confirm(`确认下发JSON配置到设备?\n\n文件大小: ${size} 字节\n\n设备将接收并保存为 sensor.json`)){
+    return;
+  }
+
+  try{
+    showToast('正在下发JSON配置...','info',2000);
+
+    // 1. 发送import_sensor_config命令
+    await sendCmd(`import_sensor_config ${size}`);
+
+    // 2. 等待设备准备好接收（等待>>响应）
+    await new Promise(resolve=>setTimeout(resolve,1000));
+
+    // 3. 发送JSON二进制数据
+    await writeBytes(jsonBytes);
+
+    // 4. 等待设备处理完成
+    await new Promise(resolve=>setTimeout(resolve,500));
+
+    showToast('JSON配置下发成功','success');
+  }catch(e){
+    showToast('下发失败: '+e.message,'error');
+    console.error('JSON下发失败:', e);
+  }
+}
+
+// 从设备获取JSON配置
+async function jsonGetFromDevice(){
+  if(!isConnected){showToast('请先连接串口','error');return}
+
+  try{
+    showToast('正在获取设备JSON配置...','info',2000);
+
+    // 发送export_sensor_config命令并等待响应
+    const response=await sendCmdAndWait('export_sensor_config',5000);
+
+    if(!response||response.trim()===''){
+      showToast('未获取到JSON数据','error');
+      return;
+    }
+
+    // 将获取的JSON数据放入输入框
+    document.getElementById('jsonInput').value=response;
+
+    // 自动校验JSON
+    jsonValidate();
+
+    showToast('JSON配置获取成功','success');
+  }catch(e){
+    showToast('获取失败: '+e.message,'error');
+    console.error('获取设备JSON失败:', e);
+  }
+}
+
+// 计算JSON深度
+function getJSONDepth(obj,depth=1){
+  if(typeof obj!=='object'||obj===null)return depth;
+  const depths=Object.values(obj).map(v=>getJSONDepth(v,depth+1));
+  return depths.length>0?Math.max(...depths):depth;
+}
+
+// 发送命令并等待响应
+async function sendCmdAndWait(cmd,timeout=5000){
+  return new Promise((resolve,reject)=>{
+    if(!isConnected){reject(new Error('串口未连接'));return}
+    cmdResponseBuffer='';
+    cmdParsedResponse='';
+    currentCmd=cmd;
+    const timer=setTimeout(()=>{currentCmd='';reject(new Error('命令超时'))},timeout);
+    const checkResponse=setInterval(()=>{
+      if(!currentCmd){
+        clearInterval(checkResponse);
+        clearTimeout(timer);
+        const response=cmdParsedResponse;
+        cmdParsedResponse='';
+        resolve(response);
+      }
+    },100);
+    sendCmd(cmd).catch(e=>{clearInterval(checkResponse);clearTimeout(timer);reject(e)});
+  });
+}
+
+// 刷新文件列表
+async function fmRefreshFiles(){
+  if(!isConnected){showToast('请先打开串口','error');return}
+  const listEl=document.getElementById('fmFileList');
+  listEl.innerHTML='<div class="fm-loading">⏳ 正在加载文件列表...</div>';
+  fmFiles=[];
+  fmSelectedFiles.clear();
+  try{
+    // 获取磁盘0和磁盘1的文件列表（增加超时时间到20秒）
+    const response=await sendCmdAndWait('dir',20000);
+    console.log('dir响应长度:', response.length); // 调试信息
+    console.log('dir响应前100字符:', response.substring(0,100)); // 调试信息
+    const files=parseDirResponse(response);
+    console.log('解析的文件数量:', files.length); // 调试信息
+    if(files.length>0){
+      console.log('第一个文件:', files[0]); // 调试信息
+    }
+    fmFiles=files;
+    renderFileList();
+    showToast(`文件列表已刷新 (${files.length}个文件)`,'success');
+  }catch(e){
+    console.error('加载文件列表失败:', e); // 调试信息
+    listEl.innerHTML='<div class="fm-empty">❌ 加载失败: '+e.message+'</div>';
+    showToast('加载文件列表失败: '+e.message,'error');
+  }
+}
+
+// 解析dir命令响应
+function parseDirResponse(response){
+  const files=[];
+  const lines=response.split('\n');
+  for(const line of lines){
+    const trimmed=line.trim();
+    // 解析文件行格式: disk:filename size (例如: 0:file.txt 1500)
+    const match=trimmed.match(/^(\d+):(\S+)\s+(\d+)/);
+    if(match){
+      const disk=match[1];
+      const name=match[2];
+      const size=parseInt(match[3]);
+      files.push({
+        disk:disk,
+        name:name,
+        size:size,
+        fullPath:disk+':'+name
+      });
+    }
+  }
+  return files;
+}
+
+// 渲染文件列表
+function renderFileList(){
+  const listEl=document.getElementById('fmFileList');
+  if(fmFiles.length===0){
+    listEl.innerHTML='<div class="fm-empty">📭 没有找到文件</div>';
+    return;
+  }
+  let html='';
+  fmFiles.forEach((file,idx)=>{
+    const selected=fmSelectedFiles.has(idx)?'selected':'';
+    const checked=fmSelectedFiles.has(idx)?'checked':'';
+    html+=`<div class="fm-file-item ${selected}" onclick="fmToggleSelect(${idx})" ondblclick="fmViewFile(${idx})">
+      <input type="checkbox" class="fm-file-checkbox" ${checked} onclick="event.stopPropagation();fmToggleSelect(${idx})">
+      <span class="fm-file-icon">📄</span>
+      <span class="fm-file-name">${file.fullPath}</span>
+      <span class="fm-file-size">${fmtSize(file.size)}</span>
+      <div class="fm-file-actions" onclick="event.stopPropagation()">
+        <button class="fm-file-btn" onclick="fmViewFile(${idx})">👁️ 查看</button>
+        <button class="fm-file-btn" onclick="fmExportFile(${idx})">💾 导出</button>
+      </div>
+    </div>`;
+  });
+  listEl.innerHTML=html;
+  updateSelectionButtons();
+}
+
+// 切换文件选择
+function fmToggleSelect(idx){
+  if(fmSelectedFiles.has(idx)){
+    fmSelectedFiles.delete(idx);
+  }else{
+    fmSelectedFiles.add(idx);
+  }
+  renderFileList();
+}
+
+// 全选/取消全选
+function fmToggleSelectAll(){
+  const checked=document.getElementById('fmSelectAll').checked;
+  fmSelectedFiles.clear();
+  if(checked){
+    fmFiles.forEach((_,idx)=>fmSelectedFiles.add(idx));
+  }
+  renderFileList();
+}
+
+// 更新选择按钮状态
+function updateSelectionButtons(){
+  const hasSelection=fmSelectedFiles.size>0;
+  document.getElementById('fmBtnExport').disabled=!hasSelection;
+  document.getElementById('fmBtnDelete').disabled=!hasSelection;
+  document.getElementById('fmSelectAll').checked=fmSelectedFiles.size===fmFiles.length&&fmFiles.length>0;
+}
+
+// 查看文件内容
+async function fmViewFile(idx){
+  const file=fmFiles[idx];
+  const viewEl=document.getElementById('fmFileView');
+  viewEl.innerHTML='<div class="fm-loading">⏳ 正在加载文件内容...</div>';
+  try{
+    const response=await sendCmdAndWait('cat '+file.fullPath,10000);
+    viewEl.innerHTML=`<div class="fm-content">${escapeHtml(response)}</div>`;
+    fmCurrentView={file,content:response};
+  }catch(e){
+    viewEl.innerHTML='<div class="fm-empty">❌ 加载失败: '+e.message+'</div>';
+    showToast('读取文件失败','error');
+  }
+}
+
+// 导出单个文件
+async function fmExportFile(idx){
+  const file=fmFiles[idx];
+  try{
+    const response=await sendCmdAndWait('cat '+file.fullPath,10000);
+    downloadFile(file.name,response);
+    showToast('文件已导出: '+file.name,'success');
+  }catch(e){
+    showToast('导出失败: '+e.message,'error');
+  }
+}
+
+// 导出选中文件
+async function fmExportSelected(){
+  if(fmSelectedFiles.size===0){showToast('请先选择文件','error');return}
+  const selectedFiles=Array.from(fmSelectedFiles).map(idx=>fmFiles[idx]);
+  let success=0,failed=0;
+  for(const file of selectedFiles){
+    try{
+      const response=await sendCmdAndWait('cat '+file.fullPath,10000);
+      downloadFile(file.name,response);
+      success++;
+      await delay(500);
+    }catch(e){
+      failed++;
+    }
+  }
+  showToast(`导出完成: 成功${success}个, 失败${failed}个`,'success');
+}
+
+// 导出全部文件
+async function fmExportAll(){
+  if(fmFiles.length===0){showToast('没有可导出的文件','error');return}
+  if(!confirm(`确认导出全部 ${fmFiles.length} 个文件?`))return;
+  let success=0,failed=0;
+  for(const file of fmFiles){
+    try{
+      const response=await sendCmdAndWait('cat '+file.fullPath,10000);
+      downloadFile(file.name,response);
+      success++;
+      await delay(500);
+    }catch(e){
+      failed++;
+    }
+  }
+  showToast(`导出完成: 成功${success}个, 失败${failed}个`,'success');
+}
+
+// 删除选中文件
+async function fmDeleteSelected(){
+  if(fmSelectedFiles.size===0){showToast('请先选择文件','error');return}
+  const selectedFiles=Array.from(fmSelectedFiles).map(idx=>fmFiles[idx]);
+  if(!confirm(`确认删除选中的 ${selectedFiles.length} 个文件?`))return;
+  let success=0,failed=0;
+  for(const file of selectedFiles){
+    try{
+      await sendCmdAndWait('rm '+file.fullPath,5000);
+      success++;
+    }catch(e){
+      failed++;
+    }
+  }
+  showToast(`删除完成: 成功${success}个, 失败${failed}个`,success>0?'success':'error');
+  fmRefreshFiles();
+}
+
+// 下载文件
+function downloadFile(filename,content){
+  const blob=new Blob([content],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+// HTML转义
+function escapeHtml(text){
+  const div=document.createElement('div');
+  div.textContent=text;
+  return div.innerHTML;
+}
+
+
+/* ============================== 事件监听 ============================== */
+document.addEventListener('DOMContentLoaded',()=>{
+  const inp=document.getElementById('terminalInput');
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();const c=inp.value;
+      if(c.trim()){if(document.getElementById('localEcho').checked)appendTerm('> '+c+'\n','cmd');
+        cmdHistory.push(c);historyIndex=cmdHistory.length;sendTermCmd(c)}else sendTermCmd('');inp.value=''}
+    if(e.key==='Tab'){e.preventDefault();if(isConnected){const partial=inp.value;inp.value='';try{writeBytes(new TextEncoder().encode(partial+'\t'))}catch(ex){}}}
+    if(e.key==='ArrowUp'){e.preventDefault();if(cmdHistory.length&&historyIndex>0){historyIndex--;inp.value=cmdHistory[historyIndex]}}
+    if(e.key==='ArrowDown'){e.preventDefault();if(historyIndex<cmdHistory.length-1){historyIndex++;inp.value=cmdHistory[historyIndex]}
+      else{historyIndex=cmdHistory.length;inp.value=''}}});
+  document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='l'&&currentMode==='terminal'){e.preventDefault();clearTerminal();showToast('终端已清空','info',1000)}});
+  if(!('serial' in navigator))showToast('浏览器不支持Web Serial API','error',6000);
+  if('serial' in navigator)navigator.serial.addEventListener('disconnect',e=>{
+    if(port&&e.target===port){isConnected=false;port=null;document.getElementById('statusText').textContent='设备已断开';
+      document.getElementById('statusText').className='status-text';setCfgDis(false);showToast('设备已断开','error',3000);
+      if(currentMode==='terminal')appendTerm('\n[设备已断开]\n','info')}});
+  createDec();onProtocolChange();
+  /* 监控模式默认日期时间 */
+  {const now=new Date(),p2=n=>String(n).padStart(2,'0');document.getElementById('icDate').value=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate());document.getElementById('icTime').value=p2(now.getHours())+':'+p2(now.getMinutes())+':'+p2(now.getSeconds())}
+  function updateClock(){const d=new Date(),p=n=>String(n).padStart(2,'0');
+    const dateStr=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+    const timeStr=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+    document.getElementById('topClock').textContent=dateStr+' '+timeStr;
+    // 设备面板时间只在获取设备时间后更新，不使用本地时间
+  }
+  updateClock();setInterval(updateClock,1000)});
+</script>
+
+<!-- IAP更新进度浮窗 -->
+<div class="iap-overlay" id="iapOverlay">
+  <div class="iap-modal">
+    <h3>📦 IAP固件更新中...</h3>
+    <div class="iap-warning">
+      <strong>⚠️ 重要提示：</strong>
+      在升级过程中不能进行其它操作，以免升级失败！<br>
+      请保持串口连接稳定，等待升级完成。
+    </div>
+    <div class="iap-progress-container">
+      <div class="iap-progress-bar">
+        <div class="iap-progress-fill" id="iapProgressFill">0%</div>
+      </div>
+      <div class="iap-status" id="iapStatus">正在准备...</div>
+      <div class="iap-details" id="iapDetails">等待开始传输</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
